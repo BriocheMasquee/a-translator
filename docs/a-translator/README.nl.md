@@ -65,4 +65,4 @@ Correcties en nieuwe talen zijn welkom: [hoe je een woordenboek schrijft](TRANSL
 
 *Alchemy* is © Arboreal, LLC. Alle rechten voorbehouden.
 
-A-Translator is uitgebracht onder de [MIT-licentie](../../LICENSE). Gemaakt door [Brioche Masquée](https://briochemasquee.github.io).
+A-Translator is uitgebracht onder de [MIT-licentie](../../LICENSE). Gemaakt door [Brioche Masquée](https://github.com/BriocheMasquee).

@@ -66,4 +66,4 @@ Você não precisa fazer nada. O inicializador se atualiza junto com as ferramen
 
 *Alchemy* é © Arboreal, LLC. Todos os direitos reservados.
 
-O A-Toolbox é distribuído sob a [licença MIT](LICENSE). Criado por [Brioche Masquée](https://briochemasquee.github.io).
+O A-Toolbox é distribuído sob a [licença MIT](LICENSE). Criado por [Brioche Masquée](https://github.com/BriocheMasquee).

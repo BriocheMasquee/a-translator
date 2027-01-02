@@ -65,4 +65,4 @@ Las correcciones y los idiomas nuevos son bienvenidos: [cómo escribir un diccio
 
 *Alchemy* es © Arboreal, LLC. Todos los derechos reservados.
 
-A-Translator se publica bajo la [licencia MIT](../../LICENSE). Creado por [Brioche Masquée](https://briochemasquee.github.io).
+A-Translator se publica bajo la [licencia MIT](../../LICENSE). Creado por [Brioche Masquée](https://github.com/BriocheMasquee).

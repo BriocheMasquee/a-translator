@@ -59,4 +59,4 @@ A-Organizer działa tylko w sekcji „Wróć do gry” (Jump Back In): pokaż ty
 
 *Alchemy* jest © Arboreal, LLC. Wszelkie prawa zastrzeżone.
 
-A-Organizer jest udostępniany na [licencji MIT](../../LICENSE). Autor: [Brioche Masquée](https://briochemasquee.github.io).
+A-Organizer jest udostępniany na [licencji MIT](../../LICENSE). Autor: [Brioche Masquée](https://github.com/BriocheMasquee).

@@ -59,4 +59,4 @@ A-Organizer n'agit que dans la section « Reprendre » (Jump Back In) : afficher
 
 *Alchemy* est © Arboreal, LLC. Tous droits réservés.
 
-A-Organizer est publié sous [licence MIT](../../LICENSE). Créé par [Brioche Masquée](https://briochemasquee.github.io).
+A-Organizer est publié sous [licence MIT](../../LICENSE). Créé par [Brioche Masquée](https://github.com/BriocheMasquee).

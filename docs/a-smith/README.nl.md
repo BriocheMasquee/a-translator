@@ -58,4 +58,4 @@ Plak een formule in **Lezen**. A-Smith vertelt stukje voor stukje wat ze doet, w
 
 *Alchemy* is © Arboreal, LLC. Alle rechten voorbehouden.
 
-A-Smith is uitgebracht onder de [MIT-licentie](../../LICENSE). Gemaakt door [Brioche Masquée](https://briochemasquee.github.io).
+A-Smith is uitgebracht onder de [MIT-licentie](../../LICENSE). Gemaakt door [Brioche Masquée](https://github.com/BriocheMasquee).

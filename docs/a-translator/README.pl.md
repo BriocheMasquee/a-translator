@@ -65,4 +65,4 @@ Poprawki i nowe języki są mile widziane: [jak napisać słownik](TRANSLATING.m
 
 *Alchemy* jest © Arboreal, LLC. Wszelkie prawa zastrzeżone.
 
-A-Translator jest udostępniany na [licencji MIT](../../LICENSE). Autor: [Brioche Masquée](https://briochemasquee.github.io).
+A-Translator jest udostępniany na [licencji MIT](../../LICENSE). Autor: [Brioche Masquée](https://github.com/BriocheMasquee).

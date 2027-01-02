@@ -65,4 +65,4 @@ Les corrections et les nouvelles langues sont les bienvenues : [comment écrire 
 
 *Alchemy* est © Arboreal, LLC. Tous droits réservés.
 
-A-Translator est publié sous [licence MIT](../../LICENSE). Créé par [Brioche Masquée](https://briochemasquee.github.io).
+A-Translator est publié sous [licence MIT](../../LICENSE). Créé par [Brioche Masquée](https://github.com/BriocheMasquee).

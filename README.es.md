@@ -66,4 +66,4 @@ No tienes que hacer nada. El lanzador se actualiza junto con sus herramientas, y
 
 *Alchemy* es © Arboreal, LLC. Todos los derechos reservados.
 
-A-Toolbox se publica bajo la [licencia MIT](LICENSE). Creado por [Brioche Masquée](https://briochemasquee.github.io).
+A-Toolbox se publica bajo la [licencia MIT](LICENSE). Creado por [Brioche Masquée](https://github.com/BriocheMasquee).

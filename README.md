@@ -66,4 +66,4 @@ You have nothing to do. The launcher updates itself and its tools, and Tampermon
 
 *Alchemy* is © Arboreal, LLC. All rights reserved.
 
-A-Toolbox is released under the [MIT License](LICENSE). Made by [Brioche Masquée](https://briochemasquee.github.io).
+A-Toolbox is released under the [MIT License](LICENSE). Made by [Brioche Masquée](https://github.com/BriocheMasquee).

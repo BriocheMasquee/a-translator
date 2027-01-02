@@ -65,4 +65,4 @@ Correções e novos idiomas são bem-vindos: [como escrever um dicionário](TRAN
 
 *Alchemy* é © Arboreal, LLC. Todos os direitos reservados.
 
-O A-Translator é distribuído sob a [licença MIT](../../LICENSE). Criado por [Brioche Masquée](https://briochemasquee.github.io).
+O A-Translator é distribuído sob a [licença MIT](../../LICENSE). Criado por [Brioche Masquée](https://github.com/BriocheMasquee).

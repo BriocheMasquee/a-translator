@@ -66,4 +66,4 @@ Je hoeft niets te doen. De launcher werkt zichzelf en zijn tools bij, en Tamperm
 
 *Alchemy* is © Arboreal, LLC. Alle rechten voorbehouden.
 
-A-Toolbox is uitgebracht onder de [MIT-licentie](LICENSE). Gemaakt door [Brioche Masquée](https://briochemasquee.github.io).
+A-Toolbox is uitgebracht onder de [MIT-licentie](LICENSE). Gemaakt door [Brioche Masquée](https://github.com/BriocheMasquee).

@@ -66,4 +66,4 @@ Nie musisz nic robić. Program startowy aktualizuje siebie i swoje narzędzia, a
 
 *Alchemy* jest © Arboreal, LLC. Wszelkie prawa zastrzeżone.
 
-A-Toolbox jest udostępniany na [licencji MIT](LICENSE). Autor: [Brioche Masquée](https://briochemasquee.github.io).
+A-Toolbox jest udostępniany na [licencji MIT](LICENSE). Autor: [Brioche Masquée](https://github.com/BriocheMasquee).

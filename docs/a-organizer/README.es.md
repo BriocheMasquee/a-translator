@@ -59,4 +59,4 @@ A-Organizer solo actúa en la sección «Volver a entrar» (Jump Back In): mostr
 
 *Alchemy* es © Arboreal, LLC. Todos los derechos reservados.
 
-A-Organizer se publica bajo la [licencia MIT](../../LICENSE). Creado por [Brioche Masquée](https://briochemasquee.github.io).
+A-Organizer se publica bajo la [licencia MIT](../../LICENSE). Creado por [Brioche Masquée](https://github.com/BriocheMasquee).

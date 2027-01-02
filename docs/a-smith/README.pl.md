@@ -58,4 +58,4 @@ Wklej formułę w **Czytaj**. A-Smith powie, co robi każdy jej fragment, wskaż
 
 *Alchemy* jest © Arboreal, LLC. Wszelkie prawa zastrzeżone.
 
-A-Smith jest udostępniany na [licencji MIT](../../LICENSE). Autor: [Brioche Masquée](https://briochemasquee.github.io).
+A-Smith jest udostępniany na [licencji MIT](../../LICENSE). Autor: [Brioche Masquée](https://github.com/BriocheMasquee).

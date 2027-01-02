@@ -66,4 +66,4 @@ Vous n'avez rien à faire. Le lanceur se met à jour avec ses outils, et Tamperm
 
 *Alchemy* est © Arboreal, LLC. Tous droits réservés.
 
-A-Toolbox est publié sous [licence MIT](LICENSE). Créé par [Brioche Masquée](https://briochemasquee.github.io).
+A-Toolbox est publié sous [licence MIT](LICENSE). Créé par [Brioche Masquée](https://github.com/BriocheMasquee).

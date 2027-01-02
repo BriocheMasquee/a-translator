@@ -60,4 +60,4 @@ A-Organizer only acts on the "Jump Back In" section: show only games or universe
 
 *Alchemy* is © Arboreal, LLC. All rights reserved.
 
-A-Organizer is released under the [MIT License](../../LICENSE). Made by [Brioche Masquée](https://briochemasquee.github.io).
+A-Organizer is released under the [MIT License](../../LICENSE). Made by [Brioche Masquée](https://github.com/BriocheMasquee).

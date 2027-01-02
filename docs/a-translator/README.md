@@ -65,4 +65,4 @@ Corrections and new languages are welcome: [how to write a dictionary](TRANSLATI
 
 *Alchemy* is © Arboreal, LLC. All rights reserved.
 
-A-Translator is released under the [MIT License](../../LICENSE). Made by [Brioche Masquée](https://briochemasquee.github.io).
+A-Translator is released under the [MIT License](../../LICENSE). Made by [Brioche Masquée](https://github.com/BriocheMasquee).

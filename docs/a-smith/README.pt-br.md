@@ -58,4 +58,4 @@ Cole uma fórmula em **Ler**. O A-Smith diz o que ela faz, parte por parte, most
 
 *Alchemy* é © Arboreal, LLC. Todos os direitos reservados.
 
-O A-Smith é distribuído sob a [licença MIT](../../LICENSE). Criado por [Brioche Masquée](https://briochemasquee.github.io).
+O A-Smith é distribuído sob a [licença MIT](../../LICENSE). Criado por [Brioche Masquée](https://github.com/BriocheMasquee).

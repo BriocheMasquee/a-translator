@@ -58,4 +58,4 @@ Pega una fórmula en **Leer**. A-Smith te dice lo que hace, pieza por pieza, se�
 
 *Alchemy* es © Arboreal, LLC. Todos los derechos reservados.
 
-A-Smith se publica bajo la [licencia MIT](../../LICENSE). Creado por [Brioche Masquée](https://briochemasquee.github.io).
+A-Smith se publica bajo la [licencia MIT](../../LICENSE). Creado por [Brioche Masquée](https://github.com/BriocheMasquee).

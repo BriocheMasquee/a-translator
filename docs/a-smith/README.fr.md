@@ -58,4 +58,4 @@ Collez une formule dans **Lire**. A-Smith vous dit ce qu'elle fait, morceau par 
 
 *Alchemy* est © Arboreal, LLC. Tous droits réservés.
 
-A-Smith est publié sous [licence MIT](../../LICENSE). Créé par [Brioche Masquée](https://briochemasquee.github.io).
+A-Smith est publié sous [licence MIT](../../LICENSE). Créé par [Brioche Masquée](https://github.com/BriocheMasquee).

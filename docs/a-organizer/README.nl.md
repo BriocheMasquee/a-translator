@@ -59,4 +59,4 @@ A-Organizer werkt alleen in de sectie 'Spring er weer in' (Jump Back In): toon a
 
 *Alchemy* is © Arboreal, LLC. Alle rechten voorbehouden.
 
-A-Organizer is uitgebracht onder de [MIT-licentie](../../LICENSE). Gemaakt door [Brioche Masquée](https://briochemasquee.github.io).
+A-Organizer is uitgebracht onder de [MIT-licentie](../../LICENSE). Gemaakt door [Brioche Masquée](https://github.com/BriocheMasquee).
