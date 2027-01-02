@@ -1,16 +1,16 @@
 // ==UserScript==
 // @name         A-Translator
 // @namespace    https://github.com/BriocheMasquee
-// @version      2.4.1
+// @version      3.0.0
 // @description  Unofficial Alchemy VTT UI translator (dictionary-based)
 // @author       Brioche Masquée
 // @match        https://app.alchemyrpg.com/*
 // @run-at       document-end
 // @grant        none
-// @homepageURL  https://github.com/BriocheMasquee/a-translator
-// @supportURL   https://github.com/BriocheMasquee/a-translator/issues
-// @downloadURL  https://raw.githubusercontent.com/BriocheMasquee/a-translator/main/userscript/a-translator.user.js
-// @updateURL    https://raw.githubusercontent.com/BriocheMasquee/a-translator/main/userscript/a-translator.user.js
+// @homepageURL  https://github.com/BriocheMasquee/a-toolbox
+// @supportURL   https://github.com/BriocheMasquee/a-toolbox/issues
+// @downloadURL  https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js
+// @updateURL    https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js
 // @license      MIT
 // ==/UserScript==
 
@@ -21,6 +21,375 @@
     (typeof GM_info !== "undefined" && GM_info?.script?.version) ||
     (typeof GM !== "undefined" && GM?.info?.script?.version) ||
     "dev";
+
+  // ===== "A-Toolbox" menu 4 — shared block, identical in every Brioche Masquée app. Edit it in a-toolbox, never here. =====
+  // Adds an "A-Toolbox" line to Alchemy's logo menu. Each app works alone: the first one loaded draws the line, the
+  // others join its list. If two apps carry different versions of this block, the newest one draws.
+  // myApps.start({ id, name, version, icon (inner SVG, 24x24), color, note }) lists the app and returns false when the user
+  // switched it off: the script must then stop there. myApps.update(id, { open, badge }) completes it once it runs:
+  // open() shows the app's own window, badge() returns true when the app has an update (red dot beside its name).
+  // The note is one short line (about 32 letters): a longer one is cut. Pinned, the apps with a window also get a small
+  // floating bar of icons, which can be moved and stays from one page to the next.
+  const myApps = (() => {
+    const VERSION = 4;
+    const old = window.__BRIOCHE_APPS__;
+    if (old && old.version >= VERSION) return old;
+    const apps = old ? old.apps : new Map();
+    if (old) old.stop();
+
+    const MENU = '[data-id="context-menu"]', ITEM = '[data-id="menu-item"]', LABEL = '[data-id="menu-item-label"]';
+    const LOGO = 'button[aria-haspopup="menu"]:has(svg[viewBox="0 0 54 32"])';
+    const GRID = "<circle cx='5' cy='5' r='2.5'/><circle cx='12' cy='5' r='2.5'/><circle cx='19' cy='5' r='2.5'/><circle cx='5' cy='12' r='2.5'/><circle cx='12' cy='12' r='2.5'/><circle cx='19' cy='12' r='2.5'/><circle cx='5' cy='19' r='2.5'/><circle cx='12' cy='19' r='2.5'/><circle cx='19' cy='19' r='2.5'/>";
+    const OFF_KEY = "__brioche_apps_off__"; // ids of the apps switched off, read when the page loads
+    const PIN_KEY = "__brioche_apps_pin__"; // floating bar: { on, x, y }
+    const PIN = "<path d='M9 3h6l-1 6 4 4H6l4-4zM12 13v8'/>", HOME = "https://github.com/BriocheMasquee/a-toolbox";
+    const readOff = () => { try { const v = JSON.parse(localStorage.getItem(OFF_KEY)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+    const isOff = (id) => readOff().includes(id);
+    const setOff = (id, off) => { try { localStorage.setItem(OFF_KEY, JSON.stringify([...readOff().filter((x) => x !== id), ...(off ? [id] : [])])); } catch (_) {} };
+    const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+    const readPin = () => { try { const v = JSON.parse(localStorage.getItem(PIN_KEY)); return v && typeof v === "object" ? v : {}; } catch (_) { return {}; } };
+    const savePin = (more) => { try { localStorage.setItem(PIN_KEY, JSON.stringify({ ...readPin(), ...more })); } catch (_) {} };
+    const svg = (paths, size) => `<svg width='${size}' height='${size}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>${paths}</svg>`;
+    const sorted = () => [...apps.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const hasNews = (app) => { try { return !!(app.badge && app.badge()); } catch (_) { return false; } };
+    const fiberOf = (n) => { const k = Object.keys(n).find((x) => x.startsWith("__reactFiber$")); return k ? n[k] : null; };
+
+    const style = el("style", { textContent: `
+      .bm-line{cursor:pointer;position:relative}
+      .bm-reload[hidden]{display:none!important}
+      .bm-line .bm-more{margin-left:auto;padding-left:14px;color:rgba(255,255,255,.5);font-size:15px;line-height:1}
+      .bm-line:hover,.bm-line:focus-visible,.bm-line[aria-expanded="true"]{background:rgba(255,255,255,.1)!important;outline:none}
+      .bm-line:is(:hover,:focus-visible,[aria-expanded="true"]) ${LABEL}{color:#fff!important}
+      .bm-dot{flex:none;width:8px;height:8px;margin-left:8px;border-radius:99px;background:#df343d;box-shadow:0 0 4px #df343d}
+      #bm-apps{position:fixed;z-index:2147483000;box-sizing:border-box;width:320px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:14px;
+        background:linear-gradient(160deg,#24262e,#2e2833);box-shadow:0 2px 12px rgba(0,0,0,.5);color:#fff;font-size:12px;line-height:1.35}
+      :is(#bm-apps,#bm-bar) *{box-sizing:border-box}
+      .bm-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;height:34px;margin:0 2px 4px;padding:0 4px 4px 6px;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}
+      .bm-head b{font-weight:600}
+      .bm-head i{margin-left:6px;font-weight:300;font-size:11px;color:rgba(255,255,255,.5)}
+      .bm-pin{flex:none;display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:8px;background:none;color:rgba(255,255,255,.6);cursor:pointer}
+      .bm-pin[aria-pressed="true"]{color:#e6c88f}
+      .bm-pin:is(:hover,:focus-visible){background:rgba(255,255,255,.1);outline:none}
+      #bm-bar{position:fixed;z-index:2147481000;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;max-height:calc(100vh - 16px);padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:14px;
+        background:linear-gradient(160deg,#24262e,#2e2833);box-shadow:0 2px 12px rgba(0,0,0,.5);color:#fff}
+      .bm-grip{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:18px;margin:0;padding:0;border:0;border-radius:6px;background:none;color:rgba(255,255,255,.4);cursor:grab;touch-action:none}
+      .bm-grip:is(:hover,:focus-visible){color:#fff;outline:none}
+      .bm-grip:active{cursor:grabbing}
+      .bm-go{position:relative;margin:0;padding:0;border:0;color:#fff;cursor:pointer;transition:filter .15s}
+      .bm-go:is(:hover,:focus-visible){filter:brightness(1.25);outline:none}
+      .bm-go .bm-dot{position:absolute;right:-3px;top:-3px;margin:0}
+      #bm-tip{position:fixed;z-index:2147483001;box-sizing:border-box;padding:7px 14px;border:1px solid rgba(255,255,255,.1);border-radius:99px;background:#1b1b1f;box-shadow:0 2px 12px rgba(0,0,0,.5);color:#fff;
+        font:700 10px/1.3 NomineeExtended,Nominee,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+      .bm-app{display:flex;flex-direction:row;align-items:center;gap:8px}
+      .bm-main{flex:1;min-width:0;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;padding:8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left}
+      button.bm-main{cursor:pointer}
+      button.bm-main:is(:hover,:focus-visible){background:rgba(255,255,255,.08);outline:none}
+      .bm-icon{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px}
+      .bm-app[data-off] :is(.bm-icon,.bm-text){opacity:.5}
+      .bm-text{flex:1;min-width:0;display:flex;flex-direction:column}
+      .bm-name{display:flex;flex-direction:row;align-items:center}
+      .bm-name b{font-weight:600}
+      .bm-name i{margin-left:6px;font-style:normal;font-size:10px;color:rgba(255,255,255,.45)}
+      .bm-text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:rgba(255,255,255,.6)}
+      .bm-more{color:rgba(255,255,255,.5);font-size:15px}
+      button.bm-main .bm-more{color:#e6c88f}
+      .bm-switch{flex:none;position:relative;width:36px;height:20px;margin:0 8px 0 0;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.2);cursor:pointer;transition:background .15s}
+      .bm-switch::before{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:99px;background:#fff;transition:transform .15s}
+      .bm-switch[aria-checked="true"]{background:#8a6c3c}
+      .bm-switch[aria-checked="true"]::before{transform:translateX(16px)}
+      .bm-switch:focus-visible,.bm-reload:focus-visible{outline:2px solid #fff;outline-offset:2px}
+      .bm-foot{display:flex;flex-direction:column;gap:8px;margin:6px 8px 4px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:rgba(255,255,255,.5)}
+      .bm-credit,.bm-credit div{display:block}
+      .bm-credit{font-size:10px;line-height:1.5;letter-spacing:normal;text-align:center;white-space:nowrap}
+      .bm-credit div:first-child{font-size:11px;color:rgba(255,255,255,.7)}
+      .bm-credit a{color:#e6c88f;text-decoration:none}
+      .bm-credit a:is(:hover,:focus-visible){text-decoration:underline;outline:none}
+      .bm-reload{height:30px;margin:0;border:0;border-radius:99px;background:#fff;color:#6f5120;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+    ` });
+
+    // The logo menu is recognized through React (it belongs to the logo button), otherwise by its place under the button.
+    function isLogoMenu(list, logo) {
+      let f = fiberOf(list);
+      if (f) {
+        for (let n = 0; f && n < 200; f = f.return, n++) {
+          const node = f.stateNode;
+          if (!(node instanceof HTMLElement) || node === list) continue;
+          if (node.matches(MENU)) return false; // submenu
+          if (!node.contains(logo)) continue;
+          // Closest shared parent: the bar that holds the logo. For any other menu, it is the whole page.
+          const h = node.getBoundingClientRect().height;
+          return h > 0 && h < 80 && Math.abs(logo.getBoundingClientRect().left - list.getBoundingClientRect().left) < 60;
+        }
+        return false;
+      }
+      const a = logo.getBoundingClientRect(), b = list.getBoundingClientRect();
+      return Math.abs(a.left - b.left) < 40 && b.top >= a.top && b.top - a.bottom < 40;
+    }
+
+    const press = (run) => (e) => { e.preventDefault(); e.stopPropagation(); run(e); };
+    const closeMenu = () => { for (const type of ["mousedown", "mouseup"]) document.body.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })); };
+    let panel = null, line = null, byHover = false, leaving = 0;
+    // With a mouse, the list opens when the pointer reaches the line and closes shortly after it left both of them
+    const stay = () => clearTimeout(leaving);
+    const leave = (e) => { if (e.pointerType !== "mouse") return; stay(); leaving = setTimeout(() => closePanel(), 350); };
+    // Tooltip in Alchemy's style, beside the element: text() is read each time, a switch changes its own
+    let tip = null, tipOf = null;
+    function hideTip(from) { if (from && from !== tipOf) return; if (tip) tip.remove(); tip = tipOf = null; }
+    function withTip(node, text) {
+      const show = () => {
+        hideTip();
+        tip = el("div", { id: "bm-tip", textContent: text() });
+        tip.setAttribute("role", "tooltip");
+        tipOf = node;
+        document.body.append(tip);
+        placeTip();
+        // A-Translator may put a longer text in it
+        const shown = tip;
+        requestAnimationFrame(() => { if (tip === shown) placeTip(); });
+      };
+      node.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(); });
+      node.addEventListener("pointerleave", () => hideTip(node));
+      node.addEventListener("focus", () => { if (node.matches(":focus-visible")) show(); });
+      node.addEventListener("blur", () => hideTip(node));
+      node.addEventListener("click", () => { if (tipOf === node) { if (node.isConnected) show(); else hideTip(); } });
+      return node;
+    }
+    function placeTip() {
+      const a = tipOf.getBoundingClientRect(), box = (tipOf.closest("#bm-apps,#bm-bar") || tipOf).getBoundingClientRect(), t = tip.getBoundingClientRect();
+      const right = box.right + 8, fits = right + t.width <= innerWidth - 8;
+      tip.style.left = Math.max(8, fits ? right : box.left - 8 - t.width) + "px";
+      tip.style.top = Math.max(8, Math.min(a.top + (a.height - t.height) / 2, innerHeight - t.height - 8)) + "px";
+    }
+
+    // Floating bar: one icon for each app that has a window
+    let bar = null;
+    const canPin = () => [...apps.values()].some((app) => app.open);
+    function closeBar() { if (!bar) return; if (tipOf && bar.contains(tipOf)) hideTip(); bar.remove(); bar = null; }
+    function moveBar(x, y) {
+      const r = bar.getBoundingClientRect();
+      const at = { x: Math.round(Math.max(8, Math.min(x, innerWidth - r.width - 8))), y: Math.round(Math.max(8, Math.min(y, innerHeight - r.height - 8))) };
+      bar.style.left = at.x + "px";
+      bar.style.top = at.y + "px";
+      return at;
+    }
+    function placeBar() { const { x, y } = readPin(); if (bar) moveBar(Number.isFinite(x) ? x : 16, Number.isFinite(y) ? y : 120); }
+    function drawBar() {
+      const had = bar && bar.contains(document.activeElement) ? document.activeElement.dataset.key : "";
+      closeBar();
+      if (!readPin().on || !canPin() || !document.body) return;
+      const grip = el("button", { type: "button", className: "bm-grip", innerHTML: "<svg width='16' height='8' viewBox='0 0 16 8' fill='currentColor' aria-hidden='true'><circle cx='2' cy='2' r='1.4'/><circle cx='8' cy='2' r='1.4'/><circle cx='14' cy='2' r='1.4'/><circle cx='2' cy='6' r='1.4'/><circle cx='8' cy='6' r='1.4'/><circle cx='14' cy='6' r='1.4'/></svg>" });
+      grip.setAttribute("aria-label", "Move");
+      grip.dataset.key = "grip";
+      grip.addEventListener("pointerdown", (e) => {
+        if (e.button) return;
+        hideTip();
+        const r = bar.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+        const move = (m) => { if (bar) savePin(moveBar(m.clientX - dx, m.clientY - dy)); };
+        const end = () => { grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", end); grip.removeEventListener("pointercancel", end); };
+        grip.setPointerCapture(e.pointerId);
+        grip.addEventListener("pointermove", move);
+        grip.addEventListener("pointerup", end);
+        grip.addEventListener("pointercancel", end);
+      });
+      grip.addEventListener("keydown", (e) => {
+        const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key];
+        if (!step) return;
+        const r = bar.getBoundingClientRect();
+        press(() => savePin(moveBar(r.left + step[0], r.top + step[1])))(e);
+      });
+      const icons = sorted().filter((app) => app.open).map((app) => {
+        const go = el("button", { type: "button", className: "bm-icon bm-go", innerHTML: svg(app.icon, 17) });
+        go.style.background = app.color;
+        go.dataset.key = app.id;
+        go.setAttribute("aria-label", app.name);
+        if (hasNews(app)) go.append(el("span", { className: "bm-dot" }));
+        go.addEventListener("click", press(() => { hideTip(); app.open(); }));
+        return withTip(go, () => app.name);
+      });
+      bar = el("div", { id: "bm-bar" }, grip, ...icons, pinButton());
+      bar.setAttribute("role", "toolbar");
+      bar.setAttribute("aria-label", "A-Toolbox");
+      document.body.append(bar);
+      placeBar();
+      if (had) bar.querySelector(`[data-key="${had}"]`)?.focus();
+    }
+    // The same pin in the list and in the bar
+    function pinButton() {
+      const on = !!readPin().on, name = on ? "Unpin" : "Pin";
+      const pin = el("button", { type: "button", className: "bm-pin", innerHTML: svg(PIN, 15) });
+      pin.dataset.key = "pin";
+      pin.setAttribute("aria-label", name);
+      pin.setAttribute("aria-pressed", String(on));
+      pin.addEventListener("click", press(() => {
+        hideTip();
+        // The first time, the bar takes the place of the list
+        const at = panel && !Number.isFinite(readPin().x) ? panel.getBoundingClientRect() : null;
+        savePin({ on: !on, ...(at ? { x: Math.round(at.left), y: Math.round(at.top) } : {}) });
+        if (panel) { closePanel(); closeMenu(); }
+        drawBar();
+      }));
+      return withTip(pin, () => name);
+    }
+
+    function closePanel(focusLine) {
+      stay();
+      if (panel && tipOf && panel.contains(tipOf)) hideTip();
+      if (!panel) return;
+      panel.remove();
+      panel = null;
+      if (line) { line.setAttribute("aria-expanded", "false"); if (focusLine) line.focus(); }
+    }
+
+    function openPanel(byKeyboard) {
+      closePanel();
+      byHover = false;
+      const rows = sorted().map((app) => {
+        const title = el("span", { className: "bm-name" }, el("b", { textContent: app.name }), el("i", { textContent: app.version }));
+        if (hasNews(app)) title.append(el("span", { className: "bm-dot" }));
+        const text = el("span", { className: "bm-text" }, title, el("small", { textContent: app.note }));
+        const icon = el("span", { className: "bm-icon", innerHTML: svg(app.icon, 17) });
+        icon.style.background = app.color;
+        const main = el(app.open ? "button" : "div", { className: "bm-main" }, icon, text);
+        if (app.open) {
+          main.type = "button";
+          main.append(el("span", { className: "bm-more", textContent: "›", ariaHidden: "true" }));
+          main.addEventListener("click", press(() => { closePanel(); closeMenu(); app.open(); }));
+        }
+        const onOff = el("button", { type: "button", className: "bm-switch" });
+        onOff.setAttribute("role", "switch");
+        onOff.setAttribute("aria-label", app.name);
+        const row = el("div", { className: "bm-app" }, main, onOff);
+        row.dataset.app = app.id;
+        const show = () => { const off = isOff(app.id); onOff.setAttribute("aria-checked", String(!off)); row.toggleAttribute("data-off", off); };
+        onOff.addEventListener("click", press(() => { setOff(app.id, !isOff(app.id)); show(); showReload(); }));
+        show();
+        withTip(onOff, () => (isOff(app.id) ? "Enable" : "Disable"));
+        return row;
+      });
+      // Switching an app on or off takes effect when the page loads again
+      const reload = el("button", { type: "button", className: "bm-reload", textContent: "Reload to apply" });
+      reload.addEventListener("click", press(() => location.reload()));
+      const showReload = () => { reload.hidden = sorted().every((app) => isOff(app.id) === app.startedOff); placePanel(); };
+      const site = el("a", { href: HOME, target: "_blank", rel: "noopener noreferrer", textContent: "Brioche Masquée" });
+      const credit = el("div", { className: "bm-credit" }, el("div", {}, el("span", { textContent: "Unofficial scripts by" }), " ", site),
+        el("div", { textContent: "Alchemy is © Arboreal, LLC. All rights reserved" }));
+      // Version of the launcher; nothing when the scripts run without it
+      const title = el("span", {}, el("b", { textContent: "A-Toolbox" })), launcher = window.__A_TOOLBOX__?.launcher;
+      if (launcher) title.append(el("i", { textContent: `(${launcher})` }));
+      const head = el("div", { className: "bm-head" }, title);
+      if (canPin()) head.append(pinButton());
+      rows.unshift(head);
+      rows.push(el("div", { className: "bm-foot" }, reload, credit));
+      panel = el("div", { id: "bm-apps" }, ...rows);
+      panel.setAttribute("role", "group");
+      panel.addEventListener("pointerenter", stay);
+      panel.addEventListener("pointerleave", leave);
+      const label = line.querySelector(LABEL);
+      panel.style.fontFamily = getComputedStyle(label || line).fontFamily;
+      document.body.append(panel);
+      line.setAttribute("aria-expanded", "true");
+      showReload();
+      if (byKeyboard) panel.querySelector(".bm-app button")?.focus();
+    }
+    // Beside the menu; under the line when there is no room beside
+    function placePanel() {
+      if (!panel || !line) return;
+      const l = line.getBoundingClientRect(), m = (line.closest(MENU) || line).getBoundingClientRect(), p = panel.getBoundingClientRect();
+      const beside = m.right + 8 + p.width <= innerWidth - 8;
+      const top = beside ? l.top - 6 : l.bottom + 4;
+      panel.style.left = Math.max(8, beside ? m.right + 8 : Math.min(m.left, innerWidth - p.width - 8)) + "px";
+      panel.style.top = Math.max(8, Math.min(top, innerHeight - p.height - 8)) + "px";
+    }
+
+    // A line built like Alchemy's own lines: same classes, same colors, same alignment
+    function makeLine(model) {
+      const icon = model.firstElementChild, label = model.querySelector(LABEL), size = parseFloat(getComputedStyle(icon).width) || 14;
+      const copy = (from, node) => { node.className = from.className; node.style.cssText = from.style.cssText; return node; };
+      const text = copy(label, el("div", { textContent: "A-Toolbox" }));
+      text.dataset.id = "menu-item-label";
+      text.style.width = "auto";
+      const row = copy(model, el("div", { tabIndex: 0 },
+        copy(icon, el("div", { innerHTML: `<svg width='${size}' height='${size}' viewBox='0 0 24 24' fill='#FFF' aria-hidden='true'>${GRID}</svg>` })), text));
+      row.append(el("span", { className: "bm-more", textContent: "›", ariaHidden: "true" }));
+      row.classList.add("bm-line");
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-expanded", "false");
+      row.addEventListener("click", press(() => { if (!panel) openPanel(false); else if (!byHover) closePanel(); }));
+      row.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse") return; stay(); if (!panel) { openPanel(false); byHover = true; } });
+      row.addEventListener("pointerleave", leave);
+      row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") press(() => openPanel(true))(e); });
+      return row;
+    }
+
+    function dress() {
+      if (line && !line.isConnected) { closePanel(); line = null; }
+      if (line || !apps.size || !document.querySelector(MENU)) return;
+      const logo = document.querySelector(LOGO);
+      if (!logo) return;
+      for (const list of document.querySelectorAll(MENU)) {
+        if (!isLogoMenu(list, logo)) continue;
+        const kids = [...list.children].filter((n) => !n.matches(".bm-line")), rows = kids.filter((n) => n.matches(ITEM) && n.querySelector("svg") && n.querySelector(LABEL));
+        if (!rows.length) return;
+        // End of the last group before "Sign Out" / "Quit Game": right before the last separator, whatever the language
+        const last = kids.map((n) => !n.matches(ITEM) && !n.textContent).lastIndexOf(true);
+        const model = rows.find((n) => getComputedStyle(n).cursor !== "not-allowed") || rows[0];
+        // Alchemy keeps its closed menu and shows the same one again: our earlier line is still in it
+        for (const old of list.querySelectorAll(":scope > .bm-line")) old.remove();
+        line = makeLine(model);
+        list.insertBefore(line, last > 0 ? kids[last] : null);
+        return;
+      }
+    }
+
+    // Alchemy closes its menu on any press outside: a press in our panel must not count as one
+    const PRESS = ["pointerdown", "mousedown", "touchstart", "pointerup", "mouseup", "touchend"];
+    const onPress = (e) => {
+      if (!panel) return;
+      if (panel.contains(e.target)) e.stopImmediatePropagation();
+      else if (e.type === "pointerdown" && !(line && line.contains(e.target))) closePanel();
+    };
+    const onKey = (e) => {
+      if (!panel) return;
+      if (e.key === "Escape" || (e.key === "ArrowLeft" && panel.contains(document.activeElement))) { e.preventDefault(); e.stopImmediatePropagation(); closePanel(true); return; }
+      const all = [...panel.querySelectorAll("button:not([hidden]),a")], at = all.indexOf(document.activeElement);
+      if (at >= 0 && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); e.stopImmediatePropagation(); all[(at + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length].focus(); }
+    };
+    const watcher = new MutationObserver(() => { dress(); if (tip && !tipOf.isConnected) hideTip(); if (bar ? !bar.isConnected : document.body && readPin().on && canPin()) drawBar(); });
+    const onResize = () => { hideTip(); placePanel(); placeBar(); };
+
+    const refresh = () => { if (panel) openPanel(false); else dress(); drawBar(); };
+    const api = {
+      version: VERSION, apps,
+      start(app) { const off = isOff(app.id); apps.set(app.id, { ...app, startedOff: off }); refresh(); return !off; },
+      update(id, more) { Object.assign(apps.get(id), more); refresh(); },
+      stop() {
+        watcher.disconnect();
+        for (const type of PRESS) window.removeEventListener(type, onPress, true);
+        window.removeEventListener("keydown", onKey, true);
+        window.removeEventListener("resize", onResize);
+        closePanel();
+        closeBar();
+        hideTip();
+        if (line) line.remove();
+        style.remove();
+      }
+    };
+    document.documentElement.append(style);
+    for (const type of PRESS) window.addEventListener(type, onPress, true);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onResize);
+    watcher.observe(document.documentElement, { childList: true, subtree: true });
+    window.__BRIOCHE_APPS__ = api;
+    if (old) Object.assign(old, { start: api.start, update: api.update }); // apps that joined the former block now talk to this one
+    dress();
+    drawBar();
+    return api;
+  })();
+  // ===== end of "A-Toolbox" menu =====
+  if (!myApps.start({
+    id: "a-translator", name: "A-Translator", version: SCRIPT_VERSION, color: "#2f6fb5", note: "Interface translation",
+    icon: "<circle cx='12' cy='12' r='9'/><path d='M3 12h18'/><path d='M12 3c2.4 2.6 3.6 5.6 3.6 9S14.4 18.4 12 21c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3z'/>"
+  })) return; // switched off by the user
 
   // =========================
   // SETTINGS
@@ -36,14 +405,18 @@
   // single-dictionary storage yet, so v1.x data remains fully compatible.
   const KEY_DICT_PACKS = "__alchemy_translate_dict_packs__";
   const KEY_ACTIVE_PACK_IDS = "__alchemy_translate_active_pack_ids__";
+  // Last active dictionaries of each language: { fr: ["fr-core", "fr-dd5", ...] }.
+  const KEY_LAST_STACKS = "__alchemy_translate_last_stacks__";
+  const KEY_AUTO_SYSTEM = "__alchemy_translate_auto_system__"; // option of the versions before 3, always on since
+  const KEY_UPDATE_CHECK = "__alchemy_translate_update_check__";
 
   const GITHUB_DICTIONARIES_MANIFEST_URLS = [
-    "https://raw.githubusercontent.com/BriocheMasquee/a-translator/main/dictionaries/manifest.json",
-    "https://raw.githubusercontent.com/BriocheMasquee/a-translator/main/manifest.json"
+    "https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/dictionaries/manifest.json",
+    "https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/manifest.json"
   ];
 
   const GITHUB_DICTIONARIES_API_URL =
-    "https://api.github.com/repos/BriocheMasquee/a-translator/contents/dictionaries?ref=main";
+    "https://api.github.com/repos/BriocheMasquee/a-toolbox/contents/dictionaries?ref=main";
 
   // =========================
   // CORE
@@ -66,6 +439,8 @@
       lastSetAttr: new WeakMap(), // el -> { attrName: lastValueWeWrote }
       _phraseParents: new WeakSet(), // parents whose pieces are currently translated as one phrase
       scoped: new Map(),
+      gameSystem: "", // Alchemy key of the system of the open game or universe ("mb", "5e"...), "" when not known
+      loadedPackIds: [],
 
       // Pattern entries: dictionary keys containing {placeholders}, e.g.
       // "{n} dice rolled" = "{n} dés lancés". Compiled in loadDictFromStorage().
@@ -118,8 +493,28 @@
         try {
           for (const t of this.touchedText) this.restoreTextNode(t);
           for (const el of this.touchedEls) this.restoreAttributes(el);
+          this._forgetTouched();
         } finally {
           this.isApplying = false;
+        }
+      },
+
+      // Everything is back in English and nobody watches the page any more: the texts found at the next start are the
+      // true ones, not those remembered here.
+      _forgetTouched() {
+        for (const t of this.touchedText) {
+          if (!t.isConnected) continue;
+          this.textOrig.delete(t);
+          this.lastSetText.delete(t);
+          if (t.parentElement) this._phraseParents.delete(t.parentElement);
+          if (t.parentElement?.parentElement) this._phraseParents.delete(t.parentElement.parentElement);
+          this.touchedText.delete(t);
+        }
+        for (const el of this.touchedEls) {
+          if (!el.isConnected) continue;
+          for (const a of ["title", "aria-label", "placeholder"]) delete el.dataset[this._attrKey(a)];
+          this.lastSetAttr.delete(el);
+          this.touchedEls.delete(el);
         }
       },
 
@@ -217,6 +612,7 @@
       loadDictFromStorage() {
         let sourceDict = null;
         let activeLang = "";
+        this.loadedPackIds = [];
 
         try {
           const packs = loadDictionaryPacks();
@@ -227,7 +623,8 @@
             if (JSON.stringify(normalizedActiveIds) !== JSON.stringify(activeIds)) {
               saveActivePackIds(normalizedActiveIds);
             }
-            sourceDict = compileActiveDictionary(packs, normalizedActiveIds);
+            this.loadedPackIds = keepSystemOfGame(packs, normalizedActiveIds, this.gameSystem);
+            sourceDict = compileActiveDictionary(packs, this.loadedPackIds);
             for (const id of normalizedActiveIds) {
               const m = packs[id]?.meta;
               if (m && String(m.type) === "core" && m.lang) { activeLang = String(m.lang); break; }
@@ -680,14 +1077,10 @@
         if (!el || !el.closest) return false;
         const item = el.closest('div[aria-expanded="false"]');
         if (!item) return false;
-        for (let cur = item; cur && cur !== document.documentElement; cur = cur.parentElement) {
-          if (!cur.querySelector) continue;
-
-          const hasNotesTextarea = !!cur.querySelector(
-            'textarea[data-at-orig-placeholder="Entry"], textarea[placeholder="Écrire"]'
-          );
-          if (hasNotesTextarea) return true;
-          if (cur.matches && cur.matches('div[data-id="tab-view-page"]')) break;
+        // Looked up from the few text areas of the page: searching every ancestor for each text froze pages with many cards.
+        const page = item.closest('div[data-id="tab-view-page"]') || document.body;
+        for (const area of document.getElementsByTagName("textarea")) {
+          if (area.matches('[data-at-orig-placeholder="Entry"], [placeholder="Écrire"]') && page.contains(area)) return true;
         }
         return false;
       },
@@ -1138,34 +1531,114 @@
 
   const css = (...parts) => parts.join("");
 
-  function makePillButton(label, baseCssParts = []) {
+  // Classes: styles of the window, see EDITOR_CSS
+  function makePillButton(label, className = "") {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = ("at-btn " + className).trim();
     b.textContent = label;
-
-    b.style.cssText = css(
-      "padding:6px 14px;",
-      "border-radius:999px;",
-      "border:1px solid rgba(255,255,255,.18);",
-      "cursor:pointer;",
-      "font-size:12px;",
-      "width:auto;",
-      "white-space:nowrap;",
-      "display:inline-flex;",
-      "justify-content:center;",
-      "align-items:center;",
-      ...baseCssParts
-    );
     return b;
   }
 
-  function hoverBg(el, baseBg, hoverBg2) {
-    el.style.background = baseBg;
-    el.addEventListener("mouseenter", () => (el.style.background = hoverBg2));
-    el.addEventListener("mouseleave", () => (el.style.background = baseBg));
-    el.addEventListener("focus", () => (el.style.background = hoverBg2));
-    el.addEventListener("blur", () => (el.style.background = baseBg));
-  }
+  // Look of the window, taken from Alchemy: its fonts (already loaded by the page), gold, cream and white buttons.
+  // Alchemy lays out every div as a column: the first rules undo it here.
+  const EDITOR_CSS = `
+    #alchemy-translate-editor{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:row;align-items:center;justify-content:center;padding:22px;background:rgba(10,11,14,.74);
+      font:500 13px/1.4 Nominee,system-ui,sans-serif;color:#fff;letter-spacing:normal;text-align:left}
+    #alchemy-translate-editor *{box-sizing:border-box;flex-direction:row}
+    #alchemy-translate-editor div{display:block}
+    #alchemy-translate-editor [hidden]{display:none!important}
+    #alchemy-translate-editor button{margin:0;border:0;font-family:inherit;color:inherit;cursor:pointer}
+    #alchemy-translate-editor :is(button,input,textarea):focus-visible{outline:2px solid #fff;outline-offset:2px}
+    #alchemy-translate-editor .at-panel{position:relative;display:flex;flex-direction:column;width:600px;max-width:100%;max-height:min(760px,calc(100vh - 44px));border-radius:8px;background:#101217;box-shadow:0 0 0 6px #1f2126,0 24px 80px rgba(0,0,0,.6)}
+    #alchemy-translate-editor .at-panel[data-editing]{width:960px;height:calc(100vh - 44px);max-height:820px}
+    #alchemy-translate-editor .at-scroll{flex:0 1 auto;min-height:0;overflow-y:auto;border-radius:8px 8px 0 0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+    #alchemy-translate-editor .at-header{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 24px 18px;background:radial-gradient(120% 130% at 50% 0,rgba(47,111,181,.55),rgba(23,25,30,0) 72%)}
+    #alchemy-translate-editor .at-logo{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;background:#2f6fb5}
+    #alchemy-translate-editor .at-title{font:700 20px/1.2 NomineeExtended,system-ui,sans-serif}
+    #alchemy-translate-editor .at-title small{margin-left:8px;font:500 11px/1 Nominee,system-ui,sans-serif;color:rgba(255,255,255,.45)}
+    #alchemy-translate-editor .at-subtitle{color:#c4b998;text-align:center}
+    #alchemy-translate-editor .at-actions{display:flex;align-items:center;gap:10px;margin-top:8px}
+    #alchemy-translate-editor .at-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;height:36px;padding:0 22px;border-radius:99px;background:rgba(255,255,255,.08);color:#fff;font:900 10px/1 NomineeExtended,system-ui,sans-serif;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;transition:background .15s}
+    #alchemy-translate-editor .at-btn:hover{background:rgba(255,255,255,.16)}
+    #alchemy-translate-editor .at-btn.at-main{background:#fff;color:#8a6c3c}
+    #alchemy-translate-editor .at-btn.at-main:hover{background:#f0e9da}
+    #alchemy-translate-editor .at-btn.at-danger{background:#a8383e}
+    #alchemy-translate-editor .at-btn.at-danger:hover{background:#c2454b}
+    #alchemy-translate-editor .at-btn:disabled{opacity:.45;cursor:default}
+    #alchemy-translate-editor .at-round{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;padding:0;border-radius:99px;background:rgba(255,255,255,.08);color:#fff}
+    #alchemy-translate-editor .at-round:is(:hover,[aria-expanded="true"]){background:rgba(255,255,255,.2)}
+    /* Frame and close button as on Alchemy's own windows: 6px ring, hairline fading downwards, disc in a round holder */
+    #alchemy-translate-editor .at-panel::after{content:"";position:absolute;inset:-6px;border:1px solid rgba(255,255,255,.14);border-radius:14px;pointer-events:none;-webkit-mask-image:linear-gradient(#fff,rgba(255,255,255,.25));mask-image:linear-gradient(#fff,rgba(255,255,255,.25))}
+    #alchemy-translate-editor .at-close{position:absolute;top:10px;left:calc(100% + 18px);display:flex;align-items:center;justify-content:center;width:60px;height:60px;padding:6px;border-radius:99px;background:#1a1c21;color:#fff}
+    #alchemy-translate-editor .at-close::before{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.14);border-radius:99px;pointer-events:none;-webkit-mask-image:linear-gradient(#fff,transparent);mask-image:linear-gradient(#fff,transparent)}
+    #alchemy-translate-editor .at-close:hover{background:linear-gradient(rgba(255,255,255,.1) 0 0) content-box,#1a1c21}
+    #alchemy-translate-editor .at-close svg{width:24px;height:24px;opacity:.5;transition:opacity .15s}
+    #alchemy-translate-editor .at-close:is(:hover,:focus-visible) svg{opacity:1}
+    #alchemy-translate-editor .at-rule{display:flex;align-items:center;gap:12px;padding:0 24px;color:#b8935a}
+    #alchemy-translate-editor .at-rule::before,#alchemy-translate-editor .at-rule::after{content:"";flex:1;height:1px;background:rgba(184,147,90,.5)}
+    #alchemy-translate-editor .at-packs{padding:4px 24px 14px}
+    #alchemy-translate-editor .at-cap{display:flex;align-items:center;gap:8px;padding:14px 0 4px;font:700 10px/1.2 NomineeExtended,system-ui,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#c4b998}
+    #alchemy-translate-editor .at-section-info{width:15px;height:15px;padding:0;border-radius:99px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);font:700 9px/15px Nominee,system-ui,sans-serif;text-align:center;cursor:help}
+    #alchemy-translate-editor .at-empty{padding:6px 0;color:rgba(255,255,255,.45)}
+    #alchemy-translate-editor .at-pack-row{display:flex;align-items:center;gap:12px;min-height:42px}
+    #alchemy-translate-editor .at-pack-row[data-off] .at-name{opacity:.5}
+    #alchemy-translate-editor .at-switch{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:36px;height:20px;margin:0;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.2);cursor:pointer;transition:background .15s}
+    #alchemy-translate-editor .at-switch::before{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:99px;background:#fff;transition:transform .15s}
+    #alchemy-translate-editor .at-switch:is([aria-checked="true"],:checked){background:#8a6c3c}
+    #alchemy-translate-editor .at-switch:is([aria-checked="true"],:checked)::before{transform:translateX(16px)}
+    #alchemy-translate-editor .at-name{flex:1;min-width:0;display:flex;flex-direction:column}
+    #alchemy-translate-editor .at-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+    #alchemy-translate-editor .at-name small{font-size:11px;color:rgba(255,255,255,.45)}
+    #alchemy-translate-editor .at-chip{flex:none;padding:0 9px;border-radius:99px;background:rgba(255,255,255,.08);color:#c4b998;font:700 9px/20px NomineeExtended,system-ui,sans-serif}
+    #alchemy-translate-editor .at-pack-update{flex:none;height:24px;padding:0 11px;border-radius:99px;background:#fff;color:#8a6c3c;font:700 11px/1 Nominee,system-ui,sans-serif;white-space:nowrap}
+    #alchemy-translate-editor .at-pack-update::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:99px;background:#df343d}
+    #alchemy-translate-editor .at-pack-delete{flex:none;width:24px;height:24px;margin-left:10px!important;padding:0;transition:opacity .15s;border-radius:99px;background:none;color:rgba(255,255,255,.4);font-size:17px;line-height:22px}
+    @media (hover:hover){#alchemy-translate-editor .at-pack-row:not(:hover,:focus-within) .at-pack-delete{opacity:0}}
+    #alchemy-translate-editor .at-pack-delete:is(:hover,:focus-visible){background:rgba(223,52,61,.2);color:#ff8f94}
+    #alchemy-translate-editor :is(.at-menu,.at-tip){position:absolute;z-index:3;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#22252c;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+    #alchemy-translate-editor .at-menu{width:300px;max-width:calc(100% - 16px);padding:6px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+    #alchemy-translate-editor .at-menu .at-cap{padding:10px 10px 4px}
+    #alchemy-translate-editor .at-item{display:flex;align-items:center;gap:12px;width:100%;min-height:36px;padding:6px 10px;border-radius:8px;background:none;color:#fff;font:500 13px/1.3 Nominee,system-ui,sans-serif;text-align:left}
+    #alchemy-translate-editor .at-item:is(:hover,:focus-visible){background:rgba(255,255,255,.1)}
+    #alchemy-translate-editor .at-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #alchemy-translate-editor .at-item svg{flex:none;color:#b8935a}
+    #alchemy-translate-editor .at-item.at-danger{color:#ff8f94}
+    #alchemy-translate-editor .at-item.at-danger svg{color:inherit}
+    #alchemy-translate-editor .at-line{height:1px;margin:6px 10px;background:rgba(255,255,255,.1)}
+    #alchemy-translate-editor .at-note{padding:8px 10px;color:rgba(255,255,255,.6)}
+    #alchemy-translate-editor .at-tip{left:24px;right:24px;padding:10px 12px;font-size:12px;color:#c4b998;pointer-events:none}
+    #alchemy-translate-editor .at-body{display:flex;flex-direction:column;flex:1 1 auto;gap:14px;min-height:0;padding:18px 24px}
+    #alchemy-translate-editor .at-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+    #alchemy-translate-editor .at-bar .at-cap{flex:1 1 auto;padding:0;color:#fff}
+    #alchemy-translate-editor .at-bar .at-cap small{font:500 11px/1 Nominee,system-ui,sans-serif;letter-spacing:normal;text-transform:none;color:rgba(255,255,255,.45)}
+    #alchemy-translate-editor input[type="search"]{flex:0 1 260px;min-width:140px;height:36px;padding:0 16px;border:2px solid rgba(255,255,255,.1);border-radius:99px;background:rgba(0,0,0,.14);color:#c4b998;font:500 13px/1 Nominee,system-ui,sans-serif}
+    #alchemy-translate-editor .at-hint{color:#c4b998}
+    #alchemy-translate-textarea{flex:1 1 auto;width:100%;min-height:120px;padding:12px 14px;border:2px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(0,0,0,.25);color:#eee;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;resize:none;overflow:auto}
+    #alchemy-translate-editor :is(input[type="search"],#alchemy-translate-textarea):focus{outline:none;border-color:#8a6c3c}
+    #alchemy-translate-editor .at-footer{display:flex;flex-wrap:wrap;gap:10px;flex:none;padding:14px 24px;border-top:1px solid rgba(255,255,255,.08)}
+    #alchemy-translate-editor .at-footer .at-btn{flex:1 1 0}
+    #alchemy-translate-editor .at-unsaved{flex:1 0 100%;text-align:center;font-size:12px;color:#e6c88f}
+    #alchemy-translate-editor .at-unsaved:empty{display:none}
+    #alchemy-translate-editor [data-editing] .at-footer{justify-content:flex-end;align-items:center}
+    #alchemy-translate-editor [data-editing] .at-footer .at-btn{flex:0 0 160px}
+    #alchemy-translate-editor [data-editing] .at-unsaved{flex:1 1 auto;text-align:left}
+    #a-translator-confirm-dialog{position:absolute;inset:0;z-index:5;border-radius:8px;background:rgba(10,11,14,.6);backdrop-filter:blur(3px)}
+    #alchemy-translate-editor #a-translator-confirm-dialog{display:flex;align-items:center;justify-content:center;padding:16px}
+    #alchemy-translate-editor .at-box{width:400px;max-width:100%;max-height:100%;overflow-y:auto;padding:22px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#22252c;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+    #alchemy-translate-editor .at-box-title{font:700 15px/1.3 NomineeExtended,system-ui,sans-serif}
+    #alchemy-translate-editor .at-box-text{margin:10px 0 20px;color:#c4b998;white-space:pre-line;overflow-wrap:anywhere}
+    #alchemy-translate-editor .at-box-actions{display:flex;flex-wrap:wrap;gap:10px}
+    #alchemy-translate-editor .at-box-actions .at-btn{flex:1 1 0}
+    @media (max-width:780px){
+      #alchemy-translate-editor .at-close{top:8px;left:auto;right:8px;width:44px;height:44px;padding:4px;z-index:1}
+      #alchemy-translate-editor [data-editing] .at-footer .at-btn{flex:1 1 0}
+      #alchemy-translate-editor [data-editing] .at-unsaved{flex:1 0 100%}
+    }
+    @media (max-width:1140px){
+      #alchemy-translate-editor [data-editing] .at-close{display:none}
+    }
+  `;
 
   function attachTooltip(target, text, position = "top") {
     const tip = document.createElement("div");
@@ -1178,7 +1651,7 @@
       "background:rgba(18,18,20,.92);",
       "border:1px solid rgba(255,255,255,.12);",
       "color:rgba(255,255,255,.92);",
-      "font:12px/1.2 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;",
+      "font:500 12px/1.3 Nominee,system-ui,sans-serif;",
       "width:max-content;",
       "max-width:min(300px, calc(100vw - 48px));",
       "white-space:normal;",
@@ -1231,6 +1704,7 @@
       if (!tip.parentElement) document.documentElement.appendChild(tip);
       tip.style.visibility = "visible";
       tip.style.opacity = "1";
+      window.addEventListener("resize", place);
       place();
     };
 
@@ -1238,6 +1712,7 @@
       tip.style.opacity = "0";
       tip.style.visibility = "hidden";
       tip.remove();
+      window.removeEventListener("resize", place);
     };
 
     const computed = window.getComputedStyle(target).position;
@@ -1247,7 +1722,6 @@
     target.addEventListener("mouseleave", hide);
     target.addEventListener("focus", show);
     target.addEventListener("blur", hide);
-    window.addEventListener("resize", place);
   }
 
   function loadDictionary() {
@@ -1320,6 +1794,19 @@
         : [];
       localStorage.setItem(KEY_ACTIVE_PACK_IDS, JSON.stringify(cleaned));
     } catch (_) {}
+  }
+
+  function loadLastStacks() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY_LAST_STACKS) || "{}");
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveLastStacks(stacks) {
+    try { localStorage.setItem(KEY_LAST_STACKS, JSON.stringify(stacks || {})); } catch (_) {}
   }
 
   function buildLegacyDictionaryPack() {
@@ -1432,6 +1919,8 @@
       const pack = packs[id];
       if (!pack || !pack.entries || typeof pack.entries !== "object" || Array.isArray(pack.entries)) continue;
 
+      for (const key of getRemovedKeys(pack)) delete compiled[key];
+
       for (const [k, v] of Object.entries(pack.entries)) {
         const src = String(k || "").trim().toLowerCase();
         const dst = String(v || "").trim();
@@ -1443,8 +1932,31 @@
     return compiled;
   }
 
+  // Entries of the other dictionaries that the user deleted in the editor (kept in the personal edits).
+  function getRemovedKeys(pack) {
+    const removed = pack?.meta?.removed;
+    return getDictionaryPackType(pack) === "user" && Array.isArray(removed) ? removed.map(String) : [];
+  }
+
   function getDictionaryPackType(pack) {
     return String(pack?.meta?.type || "custom").trim().toLowerCase();
+  }
+
+  // Some dictionaries do not use Alchemy's own key for their system.
+  const SYSTEM_KEY_ALIASES = { dd5: "5e", dnd5e: "5e" };
+
+  function getDictionaryPackSystem(pack) {
+    const key = String(pack?.meta?.system || "").trim().toLowerCase();
+    return SYSTEM_KEY_ALIASES[key] || key;
+  }
+
+  // Inside a game or universe, only the dictionary of its system is kept: none for a homebrew system or a system without
+  // dictionary. A dictionary that names no system always applies, and so does everything when the system could not be read
+  // (after a change in Alchemy, a Dragonbane game must not lose its dictionary).
+  function keepSystemOfGame(packs, activeIds, gameSystem) {
+    if (!gameSystem) return activeIds;
+    const systemOf = (id) => (getDictionaryPackType(packs[id]) === "system" ? getDictionaryPackSystem(packs[id]) : "");
+    return activeIds.filter((id) => !systemOf(id) || systemOf(id) === gameSystem);
   }
 
   function getDictionaryPackLang(pack) {
@@ -1599,49 +2111,69 @@
     }
   }
 
-  // Keeps the floating button's label in the interface language (it is created before the dictionary may change).
-  const BUTTON_SHORTCUT_HINT = " (Alt+Shift+T)";
-  const BUTTON_POS_KEY = "__alchemy_translate_btn_pos__";
-  const BUTTON_DEFAULT_POS = { x: 70, y: 39 }; // right of the Alchemy menu button, top-left
+  // Dictionaries published on GitHub, as seen at the last check: { at: time, dictionaries: [{ id, url, label, dictVersion }] }.
+  const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+  const UPDATE_CHECK_RETRY_MS = 60 * 60 * 1000;
 
-  function clampButtonPos(p) {
-    return {
-      x: Math.min(Math.max(0, p.x), Math.max(0, window.innerWidth - 56)),
-      y: Math.min(Math.max(0, p.y), Math.max(0, window.innerHeight - 40))
-    };
-  }
-  function loadButtonPos() {
+  function loadUpdateCheck() {
     try {
-      const v = JSON.parse(localStorage.getItem(BUTTON_POS_KEY));
-      if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) return clampButtonPos(v);
-    } catch (_) {}
-    return clampButtonPos(BUTTON_DEFAULT_POS);
-  }
-  function saveButtonPos(p) {
-    try { localStorage.setItem(BUTTON_POS_KEY, JSON.stringify(p)); } catch (_) {}
-  }
-  function resetButtonPosition() {
-    try { localStorage.removeItem(BUTTON_POS_KEY); } catch (_) {}
-    const box = document.getElementById("alchemy-translate-buttons");
-    if (!box) return;
-    const p = loadButtonPos();
-    box.style.left = p.x + "px";
-    box.style.top = p.y + "px";
+      const raw = JSON.parse(localStorage.getItem(KEY_UPDATE_CHECK) || "{}");
+      return { at: Number(raw?.at) || 0, dictionaries: Array.isArray(raw?.dictionaries) ? raw.dictionaries : [] };
+    } catch (_) {
+      return { at: 0, dictionaries: [] };
+    }
   }
 
-  function refreshButtonLabel() {
-    const b = document.querySelector("#alchemy-translate-buttons button");
-    if (!b) return;
-    const label = t("Open A-Translator") + BUTTON_SHORTCUT_HINT;
-    b.setAttribute("aria-label", label);
-    const tip = b.querySelector("div");
-    if (tip) tip.textContent = label;
+  function saveUpdateCheck(at, dictionaries) {
+    try {
+      const known = dictionaries.map(({ id, url, label, dictVersion }) => ({ id, url, label, dictVersion }));
+      localStorage.setItem(KEY_UPDATE_CHECK, JSON.stringify({ at, dictionaries: known }));
+    } catch (_) {}
+  }
+
+  function findPublishedDictionary(meta, dictionaries) {
+    return dictionaries.find((dict) => dict.id === meta.id || (meta.sourceUrl && dict.url === meta.sourceUrl));
+  }
+
+  // Active languages and systems that have a newer version on GitHub: Map(pack id -> published dictionary).
+  // A file imported by hand counts too when it is an older version of a published dictionary (same id).
+  function findDictionaryUpdates(packs, activeIds, dictionaries) {
+    const updates = new Map();
+    for (const id of activeIds || []) {
+      const pack = packs?.[id];
+      const type = getDictionaryPackType(pack);
+      if (type !== "core" && type !== "system") continue;
+      const meta = pack?.meta && typeof pack.meta === "object" ? pack.meta : {};
+      const source = String(meta.source || "").toLowerCase();
+      const localWithVersion = source === "local" && compareDictionaryVersions(String(meta.dictVersion || "0"), "0") > 0;
+      if ((source !== "github" && !localWithVersion) || !meta.id) continue;
+
+      const remote = findPublishedDictionary(meta, dictionaries);
+      if (remote && compareDictionaryVersions(String(remote.dictVersion || "0"), String(meta.dictVersion || "0")) > 0) {
+        updates.set(id, remote);
+      }
+    }
+    return updates;
+  }
+
+  // At most 4 checks a day, shared by every Alchemy tab. After a failure, the next try is one hour later.
+  async function checkDictionaryUpdates() {
+    const last = loadUpdateCheck();
+    const now = Date.now();
+    if (last.at <= now && now - last.at < UPDATE_CHECK_INTERVAL_MS) return;
+    if (loadActivePackIds().length === 0) return;
+
+    saveUpdateCheck(now - UPDATE_CHECK_INTERVAL_MS + UPDATE_CHECK_RETRY_MS, last.dictionaries);
+    try {
+      saveUpdateCheck(now, await listGithubDictionaries());
+    } catch (e) {
+      console.warn("[A-Translator] Update check failed", e);
+    }
   }
 
   function applyTranslations() {
     core.loadDictFromStorage();
     core.loadEnabledFromStorage();
-    refreshButtonLabel();
 
     if (!core.enabled) {
       core.scheduleApplyTouched();
@@ -1714,7 +2246,7 @@
     const found = new Map();
     const ignoredAncestorSelector = [
       "#alchemy-translate-editor",
-      "#alchemy-translate-buttons",
+      "#bm-apps",
       "script",
       "style",
       "noscript",
@@ -1789,6 +2321,89 @@
     );
   }
 
+  // The system of the open game or universe is only known by the page's React components (props "system", "game" and
+  // "universe"). Read only; anything unexpected (after an Alchemy update for instance) gives "", i.e. all dictionaries.
+  function findGameSystem() {
+    try {
+      const page = /^\/(game|universe)\/([a-z0-9]+)/i.exec(location.pathname);
+      if (!page) return "";
+      const [, kind, id] = page;
+
+      const root = [document.getElementById("root"), ...(document.body?.children || [])].find(
+        (el) => el && Object.keys(el).some((k) => k.startsWith("__reactContainer$"))
+      );
+      if (!root) return "";
+      const container = root[Object.keys(root).find((k) => k.startsWith("__reactContainer$"))];
+      const keyOf = (system) => {
+        const key = typeof system?.key === "function" ? system.key() : system?.key;
+        return typeof key === "string" ? key.trim().toLowerCase() : "";
+      };
+
+      const stack = [container.stateNode?.current || container];
+      for (let n = 0; stack.length && n < 50000; n++) {
+        const fiber = stack.pop();
+        const props = fiber.memoizedProps;
+        if (props && typeof props === "object") {
+          let key = "";
+          if (kind === "game") {
+            key = props.game?._id === id ? keyOf(props.game.system) : keyOf(props.system);
+          } else {
+            const universe = [props.universe, props.value?.universe].find((u) => u?._id === id);
+            if (typeof universe?.systemKey === "string") key = universe.systemKey.trim().toLowerCase();
+          }
+          if (key) return key;
+        }
+        if (fiber.sibling) stack.push(fiber.sibling);
+        if (fiber.child) stack.push(fiber.child);
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  // Follows the page changes. The system appears a moment after the page: look often at first, then rarely.
+  function watchGameSystem() {
+    let pageKey = "";
+    let known = false;
+    let tries = 0;
+
+    const check = () => {
+      const page = /^\/(?:game|universe)\/[a-z0-9]+/i.exec(location.pathname);
+      const nextKey = page ? page[0] : "";
+      if (nextKey !== pageKey) {
+        pageKey = nextKey;
+        known = false;
+        tries = 0;
+      }
+      if (known) return;
+      if (!pageKey) {
+        setGameSystem("");
+        known = true;
+        return;
+      }
+
+      tries++;
+      if (tries > 80 && tries % 20 !== 0) return;
+      const system = findGameSystem();
+      if (system || tries >= 20) setGameSystem(system);
+      known = !!system;
+    };
+
+    check();
+    setInterval(check, 250);
+  }
+
+  function setGameSystem(system) {
+    if (system === core.gameSystem) return;
+    core.gameSystem = system;
+
+    const packs = loadDictionaryPacks();
+    const nextIds = keepSystemOfGame(packs, normalizeActivePackIds(packs, loadActivePackIds()), system);
+    if (JSON.stringify(nextIds) === JSON.stringify(core.loadedPackIds)) return;
+
+    core.loadDictFromStorage();
+    if (core.enabled) core.scheduleApplyTouched();
+  }
+
   function getDebugState(keys = []) {
     const packs = loadDictionaryPacks();
     const activeIds = loadActivePackIds();
@@ -1798,6 +2413,8 @@
 
     return {
       enabled: core.enabled,
+      gameSystem: core.gameSystem,
+      loadedPackIds: core.loadedPackIds,
       activeIds,
       normalizedActiveIds,
       storedPackIds: Object.keys(packs),
@@ -2064,7 +2681,6 @@
   }
 
   function uninstall() {
-    document.getElementById("alchemy-translate-buttons")?.remove();
     document.getElementById("alchemy-translate-editor")?.remove();
 
     localStorage.removeItem(KEY_DICT);
@@ -2073,8 +2689,12 @@
     localStorage.removeItem(KEY_META_LEGACY);
     localStorage.removeItem(KEY_DICT_PACKS);
     localStorage.removeItem(KEY_ACTIVE_PACK_IDS);
+    localStorage.removeItem(KEY_LAST_STACKS);
+    localStorage.removeItem(KEY_UPDATE_CHECK);
     localStorage.removeItem(KEY_USER_TEXTS);
     localStorage.removeItem(KEY_USER_TEXTS_CLEANED);
+    localStorage.removeItem(KEY_AUTO_SYSTEM);
+    localStorage.removeItem(KEY_WELCOME);
     core.enabled = false; // nothing typed is stored again before the reload
 
     try { delete window.AlchemyTranslate; } catch (_) {}
@@ -2090,6 +2710,8 @@
     localStorage.removeItem(KEY_META_LEGACY);
     localStorage.removeItem(KEY_DICT_PACKS);
     localStorage.removeItem(KEY_ACTIVE_PACK_IDS);
+    localStorage.removeItem(KEY_LAST_STACKS);
+    localStorage.removeItem(KEY_UPDATE_CHECK);
 
     core.loadDictFromStorage();
     core.scheduleApplyTouched();
@@ -2180,108 +2802,88 @@
 
     const overlay = document.createElement("div");
     overlay.id = "alchemy-translate-editor";
-    overlay.style.cssText = css(
-      "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);",
-      "display:flex;align-items:center;justify-content:center;padding:16px;",
-      "overflow:auto;"
-    );
+    const editorStyle = document.createElement("style");
+    editorStyle.textContent = EDITOR_CSS;
+    overlay.appendChild(editorStyle);
 
-    const panel = document.createElement("div");
-    panel.style.cssText = css(
-      "width:66vw;",
-      "min-width:760px;",
-      "max-width:1100px;",
-      "height:auto;",
-      "max-height:88vh;",
-      "background:#111;color:#eee;",
-      "border:1px solid rgba(255,255,255,.15);border-radius:10px;",
-      "box-shadow:0 10px 30px rgba(0,0,0,.6);",
-      "display:flex;flex-direction:column;overflow:hidden;",
-      "position:relative;",
-      "font:13px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;"
-    );
+    const make = (tag, className, ...children) => {
+      const el = document.createElement(tag);
+      el.className = className;
+      if (tag === "button") el.type = "button";
+      el.append(...children);
+      return el;
+    };
+    const svg = (paths, size = 16) => {
+      const holder = document.createElement("div");
+      holder.innerHTML =
+        "<svg width='" + size + "' height='" + size + "' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>" + paths + "</svg>";
+      return holder.firstChild;
+    };
+    const makeRoundButton = (label, paths) => {
+      const b = make("button", "at-round", svg(paths));
+      b.setAttribute("aria-label", label);
+      return b;
+    };
+
+    const panel = make("div", "at-panel");
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "A-Translator");
+
+    // Menus of the header: one at a time, closed by a press outside or Escape
+    let openedMenu = null;
+    function closeMenu(focusAnchor) {
+      if (!openedMenu) return;
+      const { menu, anchor } = openedMenu;
+      openedMenu = null;
+      menu.hidden = true;
+      anchor.setAttribute("aria-expanded", "false");
+      if (focusAnchor) anchor.focus();
+    }
+    function attachMenu(anchor, menu, onOpen) {
+      menu.hidden = true;
+      anchor.setAttribute("aria-expanded", "false");
+      panel.appendChild(menu);
+      anchor.addEventListener("click", (e) => {
+        const wasOpen = openedMenu?.menu === menu;
+        closeMenu();
+        if (wasOpen) return;
+        openedMenu = { menu, anchor };
+        menu.hidden = false;
+        anchor.setAttribute("aria-expanded", "true");
+        const a = anchor.getBoundingClientRect(), p = panel.getBoundingClientRect();
+        menu.style.top = a.bottom - p.top + 8 + "px";
+        menu.style.left = Math.max(8, Math.min(a.left + a.width / 2 - p.left - menu.offsetWidth / 2, p.width - menu.offsetWidth - 8)) + "px";
+        menu.style.maxHeight = Math.max(140, window.innerHeight - a.bottom - 24) + "px";
+        if (onOpen) onOpen();
+        if (e.detail === 0) menu.querySelector("button")?.focus();
+      });
+    }
+    overlay.addEventListener("pointerdown", (e) => {
+      if (openedMenu && !openedMenu.menu.contains(e.target) && !openedMenu.anchor.contains(e.target)) closeMenu();
+    }, true);
 
     function openConfirmDialog({ title = t("Confirm action"), message = "", confirmLabel = t("Confirm"), cancelLabel = t("Cancel"), danger = false } = {}) {
       return new Promise((resolve) => {
         document.getElementById("a-translator-confirm-dialog")?.remove();
+        const previousFocus = document.activeElement;
 
         const confirmOverlay = document.createElement("div");
         confirmOverlay.id = "a-translator-confirm-dialog";
-        confirmOverlay.style.cssText = css(
-          "position:absolute;",
-          "inset:0;",
-          "z-index:2147483647;",
-          "display:flex;",
-          "align-items:center;",
-          "justify-content:center;",
-          "padding:16px;",
-          "background:rgba(0,0,0,.48);",
-          "backdrop-filter:blur(3px);"
-        );
 
-        const box = document.createElement("div");
-        box.style.cssText = css(
-          "width:min(430px,90%);",
-          "border-radius:16px;",
-          "border:1px solid rgba(255,255,255,.14);",
-          "background:rgba(18,18,20,.96);",
-          "box-shadow:0 18px 50px rgba(0,0,0,.55);",
-          "padding:16px;",
-          "display:flex;",
-          "flex-direction:column;",
-          "gap:12px;",
-          "color:rgba(255,255,255,.92);"
-        );
+        const box = make("div", "at-box");
 
         const heading = document.createElement("div");
         heading.textContent = title;
-        heading.style.cssText = css(
-          "font-size:14px;",
-          "font-weight:700;",
-          "letter-spacing:.2px;"
-        );
+        heading.className = "at-box-title";
 
         const bodyText = document.createElement("div");
         bodyText.textContent = message;
-        bodyText.style.cssText = css(
-          "font-size:12px;",
-          "line-height:1.45;",
-          "opacity:.72;",
-          "white-space:pre-line;"
-        );
+        bodyText.className = "at-box-text";
 
-        const actions = document.createElement("div");
-        actions.style.cssText = css(
-          "display:flex;",
-          "flex-direction:row;",
-          "justify-content:flex-end;",
-          "align-items:center;",
-          "gap:10px;",
-          "padding-top:4px;",
-          "width:100%;"
-        );
+        const actions = make("div", "at-box-actions");
 
-        const btnCancel = makePillButton(cancelLabel, [
-          "background:rgba(255,255,255,.045);",
-          "color:rgba(255,255,255,.86);",
-          "min-width:110px;",
-          "justify-content:center;"
-        ]);
-
-        const btnConfirm = makePillButton(confirmLabel, [
-          danger ? "background:rgba(120,40,40,.65);" : "background:rgba(40,120,70,.55);",
-          "color:#fff;",
-          "font-weight:600;",
-          "min-width:110px;",
-          "justify-content:center;"
-        ]);
-
-        hoverBg(
-          btnConfirm,
-          danger ? "rgba(120,40,40,.65)" : "rgba(40,120,70,.55)",
-          danger ? "rgba(150,50,50,.78)" : "rgba(70,170,110,.9)"
-        );
-        hoverBg(btnCancel, "rgba(255,255,255,.045)", "rgba(255,255,255,.075)");
+        const btnCancel = makePillButton(cancelLabel);
+        const btnConfirm = makePillButton(confirmLabel, danger ? "at-danger" : "at-main");
 
         const closeConfirm = (value) => {
           confirmOverlay.remove();
@@ -2294,7 +2896,13 @@
           if (e.target === confirmOverlay) closeConfirm(false);
         });
         confirmOverlay.addEventListener("keydown", (e) => {
-          if (e.key === "Escape") closeConfirm(false);
+          if (e.key === "Escape") {
+            // Only this dialog: the same key must not reach the editor, which would ask again.
+            e.preventDefault();
+            e.stopPropagation();
+            closeConfirm(false);
+            if (previousFocus === textarea || previousFocus === searchInput) previousFocus.focus();
+          }
           if (e.key === "Enter") {
             e.preventDefault();
             closeConfirm(document.activeElement !== btnCancel);
@@ -2324,244 +2932,39 @@
     let editorHasUnsavedChanges = false;
     let draftTextEditedByUser = false;
 
-    const header = document.createElement("div");
-    header.style.cssText = css(
-      "padding:18px 14px 20px 14px;border-bottom:1px solid rgba(255,255,255,.12);",
-      "display:flex;flex-direction:column;gap:16px;",
-      "flex-shrink:0;"
-    );
+    const GLOBE = "<circle cx='12' cy='12' r='9'/><path d='M3 12h18'/><path d='M12 3c2.4 2.6 3.6 5.6 3.6 9S14.4 18.4 12 21c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3z'/>";
+    const logo = make("div", "at-logo", svg(GLOBE, 29));
+    const title = make("div", "at-title", "A-Translator", make("small", "", SCRIPT_VERSION));
+    const subtitle = make("div", "at-subtitle");
 
-    const headerTop = document.createElement("div");
-    headerTop.style.cssText = css(
-      "display:flex;",
-      "flex-direction:column;",
-      "align-items:center;",
-      "gap:6px;"
-    );
+    const btnEditDictionary = makeRoundButton(t("Edit current dictionary"), "<path d='M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z'/>");
+    attachTooltip(btnEditDictionary, t("Edit current dictionary"), "top");
+    const btnAdd = makePillButton(t("Add a dictionary"), "at-main");
+    const btnMore = makeRoundButton(t("More"), "<path d='M5 12h.01M12 12h.01M19 12h.01' stroke-width='3.4'/>");
+    const headerActions = make("div", "at-actions", btnEditDictionary, btnAdd, btnMore);
 
-    const title = document.createElement("div");
-    title.textContent = "A-TRANSLATOR (v " + SCRIPT_VERSION + ")";
-    title.style.cssText = css("font-weight:700;", "font-size:18px;", "letter-spacing:.2px;");
+    const header = make("div", "at-header", logo, title, subtitle, headerActions);
 
-    const subtitle = document.createElement("div");
-    subtitle.innerHTML =
-      "<a href='https://github.com/BriocheMasquee/a-translator' target='_blank' rel='noopener noreferrer' style='color:rgba(120,190,255,.92);text-decoration:none;font-weight:500;'>" + escapeHtml(t("Join us on GitHub")) + "</a>";
-    subtitle.style.cssText = css(
-      "font-size:10px;",
-      "opacity:.58;",
-      "margin-top:4px;",
-      "margin-bottom:2px;",
-      "text-align:center;",
-      "width:100%;",
-      "display:flex;",
-      "justify-content:center;",
-      "align-items:center;",
-      "gap:4px;",
-      "flex-wrap:nowrap;",
-      "white-space:nowrap;"
-    );
-
-    headerTop.append(title, subtitle);
-
-    const toggleRow = document.createElement("div");
-    toggleRow.style.cssText = css(
-      "display:flex;",
-      "flex-direction:row;",
-      "align-items:center;",
-      "gap:10px;"
-    );
-
-    const toggle = document.createElement("input");
-    toggle.type = "checkbox";
-    toggle.checked = draftEnabled;
-    toggle.style.cssText = css(
-      "appearance:none;width:46px;height:24px;border-radius:999px;",
-      "background:" +
-        (toggle.checked ? "rgba(40,120,70,.55)" : "rgba(120,120,120,.45)") +
-        ";",
-      "position:relative;cursor:pointer;flex-shrink:0;"
-    );
-
-    const knob = document.createElement("div");
-    knob.style.cssText = css(
-      "position:absolute;top:3px;left:" + (toggle.checked ? "24px" : "3px") + ";",
-      "width:18px;height:18px;border-radius:999px;background:#111;",
-      "transition:left .15s ease;pointer-events:none;"
-    );
-
-    const toggleBox = document.createElement("div");
-    toggleBox.style.cssText = css("position:relative;width:46px;height:24px;flex-shrink:0;");
-    toggleBox.append(toggle, knob);
-
-    const toggleLabel = document.createElement("div");
-    toggleLabel.style.cssText = css(
-      "display:flex;",
-      "align-items:center;",
-      "height:32px;",
-      "line-height:32px;",
-      "font-size:12px;",
-      "opacity:.85;",
-      "user-select:none;",
-      "margin:0;",
-      "padding:0;"
-    );
-
-    const LABEL_ON = t("Translations ON");
-    const LABEL_OFF = t("Translations OFF");
-
-    function syncToggleUI(on) {
-      toggleLabel.textContent = on ? LABEL_ON : LABEL_OFF;
-      toggle.style.background = on ? "rgba(40,120,70,.55)" : "rgba(120,120,120,.45)";
-      knob.style.left = on ? "24px" : "3px";
-    }
-
-    syncToggleUI(toggle.checked);
-
-    toggle.addEventListener("change", () => {
-      draftEnabled = toggle.checked;
-      syncToggleUI(draftEnabled);
-      updateUnsavedChangesState();
-    });
-
-    toggleRow.append(toggleBox, toggleLabel);
-
-    const dictionaryCards = document.createElement("div");
-    dictionaryCards.style.cssText = css(
-      "display:grid;",
-      "grid-template-columns:1fr 2fr;",
-      "gap:12px;",
-      "width:100%;"
-    );
-
-    const exportRow = document.createElement("div");
-    exportRow.style.cssText = css(
-      "display:flex;",
-      "flex-direction:column;",
-      "align-items:flex-start;",
-      "gap:10px;",
-      "padding:12px;",
-      "border-radius:14px;",
-      "border:1px solid rgba(255,255,255,.12);",
-      "background:rgba(255,255,255,.035);",
-      "box-shadow:inset 0 1px 0 rgba(255,255,255,.04);"
-    );
-
-    const dictLabel = document.createElement("div");
-    dictLabel.textContent = t("Manage dictionary");
-    dictLabel.style.cssText = css(
-      "font-size:13px;",
-      "font-weight:700;",
-      "opacity:.95;",
-      "user-select:none;",
-      "text-transform:uppercase;",
-      "letter-spacing:.35px;"
-    );
-
-    const dictActions = document.createElement("div");
-    dictActions.style.cssText = css(
-      "display:flex;",
-      "flex-direction:column;",
-      "align-items:stretch;",
-      "gap:8px;",
-      "width:100%;"
-    );
-
-    const makeDictionaryActionButton = (label, iconSvg) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.style.cssText = css(
-        "width:100%;",
-        "min-height:38px;",
-        "padding:8px 12px;",
-        "border-radius:12px;",
-        "border:1px solid rgba(255,255,255,.10);",
-        "background:rgba(255,255,255,.045);",
-        "color:rgba(255,255,255,.92);",
-        "cursor:pointer;",
-        "font-size:13px;",
-        "font-weight:500;",
-        "display:flex;",
-        "align-items:center;",
-        "justify-content:flex-start;",
-        "gap:12px;",
-        "text-align:left;",
-        "box-shadow:inset 0 1px 0 rgba(255,255,255,.04);"
-      );
-
-      const icon = document.createElement("span");
-      icon.innerHTML = iconSvg;
-      icon.style.cssText = css(
-        "width:20px;",
-        "height:20px;",
-        "display:inline-flex;",
-        "align-items:center;",
-        "justify-content:center;",
-        "color:rgba(70,170,110,.95);",
-        "flex-shrink:0;"
-      );
-
-      const text = document.createElement("span");
-      text.textContent = label;
-
-      b.append(icon, text);
-      b.addEventListener("mouseenter", () => (b.style.background = "rgba(255,255,255,.075)"));
-      b.addEventListener("mouseleave", () => (b.style.background = "rgba(255,255,255,.045)"));
-      b.addEventListener("focus", () => (b.style.background = "rgba(255,255,255,.075)"));
-      b.addEventListener("blur", () => (b.style.background = "rgba(255,255,255,.045)"));
+    const makeMenuItem = (label, paths, className = "") => {
+      const b = make("button", ("at-item " + className).trim(), svg(paths), make("span", "", label));
+      b.addEventListener("click", () => closeMenu());
       return b;
     };
 
-    const legalNote = document.createElement("div");
-    legalNote.innerHTML =
-      "Alchemy is © 2025 Arboreal, LLC. All rights reserved<br>" +
-      escapeHtml(t("Community-driven Alchemy translator by La Brioche Masquée"));
-    legalNote.style.cssText = css(
-      "width:100%;",
-      "margin-top:auto;",
-      "padding-top:4px;",
-      "font-size:10px;",
-      "line-height:1.35;",
-      "opacity:.52;",
-      "color:rgba(255,255,255,.76);",
-      "text-align:center;"
-    );
-
-    const EXPORT_SVG =
-      "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-      "<path d='M12 3v12' stroke='currentColor' stroke-width='2' stroke-linecap='round'/>" +
-      "<path d='M7 8l5-5 5 5' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>" +
-      "<path d='M5 15v4h14v-4' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>" +
-      "</svg>";
-
-    const IMPORT_LOCAL_SVG =
-      "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-      "<path d='M6 3h8l4 4v14H6V3z' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/>" +
-      "<path d='M14 3v5h5' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/>" +
-      "</svg>";
-
-    const IMPORT_GITHUB_SVG =
-      "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-      "<path d='M12 3c-4.6 0-8 3.4-8 8 0 3.6 2.3 6.6 5.5 7.6.4.1.5-.2.5-.4v-1.5c-2.2.5-2.7-.9-2.7-.9-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.8 1.3.8.7 1.3 2 1 2.5.8.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.2-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8.6-.2 1.2-.2 1.8-.2s1.2.1 1.8.2c1.5-1 2.2-.8 2.2-.8.5 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.2 0 3.1-1.9 3.8-3.6 4 .3.2.5.7.5 1.4v2.1c0 .2.2.5.6.4A8 8 0 0 0 20 11c0-4.6-3.4-8-8-8z' stroke='currentColor' stroke-width='1.5' stroke-linejoin='round'/>" +
-      "</svg>";
-
-    const EDIT_DICTIONARY_SVG =
-      "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-      "<path d='M4 20h4l11-11a2.8 2.8 0 0 0-4-4L4 16v4z' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/>" +
-      "<path d='M13.5 6.5l4 4' stroke='currentColor' stroke-width='2' stroke-linecap='round'/>" +
-      "</svg>";
-
-    const btnExport = makeDictionaryActionButton(t("Export active modules"), EXPORT_SVG);
+    const btnExport = makeMenuItem(t("Export active modules"), "<path d='M12 16V4M7 8l5-5 5 5M5 20h14'/>");
     btnExport.addEventListener("click", () => {
       const activeDraftEntries = Object.keys(draftPacks).length > 0
         ? compileActiveDictionary(draftPacks, draftActivePackIds)
         : draftDict;
       exportDict(activeDraftEntries, draftMeta);
     });
+    const btnResetDictionary = makeMenuItem(t("Delete all modules"), "<path d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'/>", "at-danger");
+    attachMenu(btnMore, make("div", "at-menu", btnExport, make("div", "at-line"), btnResetDictionary));
 
-    const btnImport = makeDictionaryActionButton(t("Import (local)"), IMPORT_LOCAL_SVG);
-
-    const btnImportGithub = makeDictionaryActionButton(t("Import (GitHub)"), IMPORT_GITHUB_SVG);
-
+    const btnImport = makeMenuItem(t("Import (local)"), "<path d='M6 3h8l4 4v14H6zM14 3v5h4'/>");
+    const githubList = make("div", "");
+    githubList.id = "a-translator-github-dropdown";
+    attachMenu(btnAdd, make("div", "at-menu", btnImport, make("div", "at-line"), githubList), handleGithubImport);
 
     async function loadGithubDictionaryDraft(url, sourceInfo = null) {
       const candidates = [String(url || "").trim()].filter(Boolean);
@@ -2642,154 +3045,55 @@
       };
     }
 
+    // Fills the "Add a dictionary" menu with the dictionaries published on GitHub
+    let githubListRun = 0;
     async function handleGithubImport() {
+      const run = ++githubListRun;
+      const say = (text) => githubList.replaceChildren(make("div", "at-note", text));
+      say("…");
+
+      let dictionaries;
       try {
-        const dictionaries = await listGithubDictionaries();
+        dictionaries = await listGithubDictionaries();
+      } catch (e) {
+        console.error("[A-Translator] GitHub import error", e);
+        if (run === githubListRun) say(t("GitHub import error") + " (" + String(e && e.message ? e.message : e) + ")");
+        return;
+      }
+      if (run !== githubListRun) return;
 
-        if (!Array.isArray(dictionaries) || dictionaries.length === 0) {
-          await openConfirmDialog({
-            title: t("No dictionary found"),
-            message: t("No GitHub dictionary could be found."),
-            confirmLabel: "OK",
-            cancelLabel: t("Close")
-          });
-          return;
-        }
+      if (!Array.isArray(dictionaries) || dictionaries.length === 0) {
+        say(t("No GitHub dictionary could be found."));
+        return;
+      }
 
-        document.getElementById("a-translator-github-dropdown")?.remove();
+      githubList.replaceChildren();
+      const menuTypeOf = (dict) =>
+        dict.type || (/-core$/i.test(String(dict.id || "")) ? "core" : "system");
+      const menuSections = [
+        { title: t("Languages"), has: (type) => type === "core" },
+        { title: t("Game systems"), has: (type) => type === "system" },
+        { title: t("Custom packs"), has: (type) => type !== "core" && type !== "system" }
+      ];
 
-        const dropdown = document.createElement("div");
-        dropdown.id = "a-translator-github-dropdown";
-        dropdown.style.cssText = css(
-          "position:absolute;",
-          "left:0;",
-          "top:calc(100% + 8px);",
-          "width:100%;",
-          "max-height:300px;",
-          "overflow-y:auto;",
-          "display:flex;",
-          "flex-direction:column;",
-          "gap:6px;",
-          "padding:6px;",
-          "border-radius:12px;",
-          "border:1px solid rgba(255,255,255,.12);",
-          "background:rgba(18,18,20,.96);",
-          "box-shadow:0 14px 40px rgba(0,0,0,.45);",
-          "backdrop-filter:blur(8px);",
-          "z-index:2147483647;"
-        );
+      for (const section of menuSections) {
+        const members = dictionaries.filter((dict) => section.has(menuTypeOf(dict)));
+        if (members.length) githubList.append(make("div", "at-cap", section.title));
 
-        btnImportGithub.style.position = "relative";
-        btnImportGithub.appendChild(dropdown);
+        for (const dict of members) {
+          const item = make("button", "at-item",
+            make("span", "", plainDash(dict.label || dict.name || dict.id || t("Dictionary"))),
+            make("small", "at-chip", String(dict.dictVersion || "0")));
 
-        const closeDropdown = () => {
-          dropdown.remove();
-          document.removeEventListener("click", outsideHandler, true);
-        };
+          item.addEventListener("click", async () => {
+            closeMenu();
 
-        const outsideHandler = (event) => {
-          if (!dropdown.contains(event.target) && event.target !== btnImportGithub) {
-            closeDropdown();
-          }
-        };
-
-        setTimeout(() => {
-          document.addEventListener("click", outsideHandler, true);
-        }, 0);
-
-        // A click on a section title must not reach the button that holds the menu.
-        dropdown.addEventListener("click", (e) => e.stopPropagation());
-
-        const menuTypeOf = (dict) =>
-          dict.type || (/-core$/i.test(String(dict.id || "")) ? "core" : "system");
-        const menuSections = [
-          { title: t("Language"), color: "#5fa2ff", has: (type) => type === "core" },
-          { title: t("Game systems"), color: "#b978ff", has: (type) => type === "system" },
-          { title: t("Custom packs"), color: "#ff9440", has: (type) => type !== "core" && type !== "system" }
-        ];
-        const menuEntries = [];
-        for (const section of menuSections) {
-          const members = dictionaries.filter((dict) => section.has(menuTypeOf(dict)));
-          if (members.length) menuEntries.push({ section }, ...members.map((dict) => ({ dict })));
-        }
-
-        for (const { section, dict } of menuEntries) {
-          if (section) {
-            const sectionTitle = document.createElement("div");
-            sectionTitle.textContent = section.title;
-            sectionTitle.style.cssText = css(
-              "padding:" + (dropdown.childElementCount ? "8px" : "2px") + " 4px 0;",
-              "font-size:10.5px;",
-              "font-weight:800;",
-              "letter-spacing:.05em;",
-              "text-transform:uppercase;",
-              "cursor:default;",
-              "color:" + section.color + ";"
-            );
-            dropdown.appendChild(sectionTitle);
-            continue;
-          }
-
-          const item = document.createElement("button");
-          item.type = "button";
-          item.style.cssText = css(
-            "width:100%;",
-            "padding:7px 10px;",
-            "border-radius:10px;",
-            "border:1px solid rgba(255,255,255,.10);",
-            "background:rgba(255,255,255,.045);",
-            "color:rgba(255,255,255,.92);",
-            "cursor:pointer;",
-            "display:flex;",
-            "flex-direction:row;",
-            "align-items:center;",
-            "justify-content:space-between;",
-            "gap:10px;",
-            "text-align:left;",
-            "white-space:nowrap;"
-          );
-
-          const itemTitle = document.createElement("span");
-          itemTitle.textContent = dict.label || dict.name || dict.id || t("Dictionary");
-          itemTitle.style.cssText = css(
-            "font-size:12px;",
-            "font-weight:600;",
-            "overflow:hidden;",
-            "text-overflow:ellipsis;",
-            "white-space:nowrap;"
-          );
-
-          const itemMeta = document.createElement("span");
-          itemMeta.textContent = "v" + String(dict.dictVersion || "0");
-          itemMeta.style.cssText = css(
-            "font-size:11px;",
-            "opacity:.62;",
-            "flex-shrink:0;"
-          );
-
-          item.append(itemTitle, itemMeta);
-
-          item.addEventListener("mouseenter", () => {
-            item.style.background = "rgba(255,255,255,.08)";
-          });
-
-          item.addEventListener("mouseleave", () => {
-            item.style.background = "rgba(255,255,255,.045)";
-          });
-
-          item.addEventListener("click", async (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-
-            closeDropdown();
-
-              const ok = await openConfirmDialog({
-                title: t("Import GitHub dictionary"),
-                message: dict.label || dict.name || dict.id || t("Dictionary"),
-                confirmLabel: t("Import"),
-                cancelLabel: t("Cancel")
-              });
-
+            const ok = await openConfirmDialog({
+              title: t("Import GitHub dictionary"),
+              message: plainDash(dict.label || dict.name || dict.id || t("Dictionary")),
+              confirmLabel: t("Import"),
+              cancelLabel: t("Cancel")
+            });
             if (!ok) return;
 
             try {
@@ -2818,56 +3122,20 @@
             }
           });
 
-          dropdown.appendChild(item);
+          githubList.append(item);
         }
-
-        return;
-      } catch (e) {
-        console.error("[A-Translator] GitHub import error", e);
-        await openConfirmDialog({
-          title: t("GitHub import error"),
-          message: String(e && e.message ? e.message : e),
-          confirmLabel: "OK",
-          cancelLabel: t("Close")
-        });
       }
     }
 
-    btnImportGithub.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      handleGithubImport();
-    });
-
-    const btnEditDictionary = makeDictionaryActionButton(t("Edit current dictionary"), EDIT_DICTIONARY_SVG);
-
-    let dictionaryEditorVisible = false;
-
-    btnEditDictionary.addEventListener("click", () => {
-      dictionaryEditorVisible = !dictionaryEditorVisible;
-
-      body.style.display = dictionaryEditorVisible ? "flex" : "none";
-      panel.style.height = dictionaryEditorVisible ? "88vh" : "auto";
-
-      btnEditDictionary.style.background = dictionaryEditorVisible
-        ? "rgba(255,255,255,.10)"
-        : "rgba(255,255,255,.045)";
-
-      const editButtonLabel = btnEditDictionary.querySelector("span:last-child");
-      if (editButtonLabel) {
-        editButtonLabel.textContent = dictionaryEditorVisible
-          ? t("Close dictionary editor")
-          : t("Edit current dictionary");
-      }
-
-      if (dictionaryEditorVisible) {
-        setTimeout(() => {
-          body.scrollTop = 0;
-          panel.scrollTop = 0;
-          searchInput?.focus();
-        }, 0);
-      }
-    });
+    // The editor takes the place of the list, in a wider window
+    function showDictionaryEditor(visible) {
+      closeMenu();
+      panel.toggleAttribute("data-editing", visible);
+      listView.hidden = visible;
+      body.hidden = !visible;
+      (visible ? searchInput : btnEditDictionary).focus();
+    }
+    btnEditDictionary.addEventListener("click", () => showDictionaryEditor(true));
 
     btnImport.addEventListener("click", (e) => {
       e.preventDefault();
@@ -2885,16 +3153,11 @@
       });
     });
 
-    const exportHint = document.createElement("div");
-    exportHint.textContent = "";
-    exportHint.style.cssText = css("display:none;");
-
-    const dictToLinesFromStorage = () => dictToLines(loadDictionary());
-
     let filterQuery = "";
     let candidateMode = false;
     let pageCandidates = [];
     let visibleCandidateKeys = [];
+    let draftDictBeforeTyping = {};
 
     let draftDict = loadDictionary();
     let draftMeta = loadMeta();
@@ -2917,6 +3180,14 @@
     // Dictionaries imported, updated or deleted since the last save. Nothing is written before "Save".
     const changedPackIds = new Set();
     const deletedPackIds = new Set();
+
+    // Turning a language off, or choosing another one, keeps in mind what was active with it.
+    const lastStacks = loadLastStacks();
+    function rememberActiveStack() {
+      const activeIds = draftActivePackIds || [];
+      const coreId = activeIds.find((id) => getDictionaryPackType(draftPacks[id]) === "core");
+      if (coreId) lastStacks[getDictionaryPackLang(draftPacks[coreId])] = [...activeIds];
+    }
 
     const isUserPackId = (id) => getDictionaryPackType(draftPacks[id]) === "user";
 
@@ -2958,7 +3229,7 @@
         const entries = draftPacks[id].entries || {};
         const kept = Object.entries(entries).filter(([k, v]) => !misread.has(pair(k, v)));
         if (kept.length === Object.keys(entries).length) continue;
-        if (!kept.length) { removePackFromDraft(id); continue; }
+        if (!kept.length && !getRemovedKeys(draftPacks[id]).length) { removePackFromDraft(id); continue; }
         draftPacks = { ...draftPacks, [id]: { ...draftPacks[id], entries: Object.fromEntries(kept) } };
         changedPackIds.add(id);
       }
@@ -2973,9 +3244,17 @@
       return lang || String(navigator.language || "und").split("-")[0].toLowerCase() || "und";
     }
 
+    // Entries of the dictionaries whose line was deleted in the editor. A key the editor cannot read back is never one.
+    function findRemovedKeys() {
+      if (!draftTextEditedByUser) return [];
+      const missing = Object.keys(draftBaseDict).filter((k) => !Object.prototype.hasOwnProperty.call(draftDict, k));
+      return missing.filter((k) => parseLine(formatLine(k, draftBaseDict[k]))?.src === k);
+    }
+
     // Puts what was typed in the editor into the personal edits of the draft: only what differs from the dictionaries.
     function commitTextEdits() {
       if (!draftTextEditedByUser) return;
+      const removed = new Set(findRemovedKeys());
       draftTextEditedByUser = false;
 
       const lang = getDraftLang();
@@ -2992,7 +3271,12 @@
         if (dst !== String(draftBaseDict[src] || "").trim()) entries[src] = dst;
       }
 
-      if (Object.keys(entries).length === 0) {
+      // Deletions the text could not show: personal edits switched off, or dictionary not active now.
+      for (const k of getRemovedKeys(existingPack)) {
+        if ((!draftTextIncludesUserPack || !(k in draftBaseDict)) && !(k in entries)) removed.add(k);
+      }
+
+      if (Object.keys(entries).length === 0 && removed.size === 0) {
         if (existingPack) removePackFromDraft(id);
         return;
       }
@@ -3009,7 +3293,8 @@
             dictVersion: existingPack?.meta?.dictVersion || "0",
             scriptVersion: SCRIPT_VERSION,
             source: "user",
-            sourceLabel: "User overrides"
+            sourceLabel: "User overrides",
+            removed: removed.size ? [...removed].sort() : undefined
           },
           entries
         }
@@ -3095,8 +3380,6 @@
       }
       if (typeof btnSave !== "undefined") {
         btnSave.disabled = !hasUnsavedChanges;
-        btnSave.style.opacity = hasUnsavedChanges ? "1" : ".45";
-        btnSave.style.cursor = hasUnsavedChanges ? "pointer" : "default";
       }
     }
 
@@ -3118,7 +3401,7 @@
         data = JSON.parse(String(jsonText || "").trim());
       } catch (e) {
         console.error("[A-Translator] Import: invalid JSON", e);
-        return { ok: false, error: "Invalid JSON" };
+        return { ok: false, error: "Invalid JSON: " + (e && e.message ? e.message : e) };
       }
 
       let importedMeta = null;
@@ -3198,66 +3481,36 @@
     importInput.addEventListener("change", async () => {
       const file = importInput.files && importInput.files[0];
       if (!file) return;
+      const showImportError = (reason) =>
+        openConfirmDialog({
+          title: t("Import failed"),
+          message:
+            file.name + "\n\n" +
+            t("The selected dictionary could not be imported. Check the console for details.") + "\n\n" + reason,
+          confirmLabel: "OK",
+          cancelLabel: ""
+        });
 
       try {
-        exportHint.textContent = t("Importing…");
         const text = await file.text();
         const res = loadLocalDictionaryDraft(text, importMode, { fileName: file.name });
 
         if (!res || res.ok === false) {
-          exportHint.textContent = t("Import failed");
+          showImportError(res?.error || "");
           return;
         }
 
         addImportedPackToDraft(res);
 
-        exportHint.textContent = tf("Imported {n} new entries", { n: res.count }) + " (" + res.mode + ")";
-        setTimeout(() => (exportHint.textContent = ""), 2500);
       } catch (e) {
         console.error("[A-Translator] import error", e);
-        exportHint.textContent = t("Import error (see console)");
+        showImportError(String(e && e.message ? e.message : e));
       } finally {
         importInput.value = "";
       }
     });
 
-    dictActions.append(btnImportGithub, btnImport, btnExport, btnEditDictionary);
-    exportRow.append(dictLabel, dictActions, legalNote, exportHint);
-
-    const currentDictionaryCard = document.createElement("div");
-    currentDictionaryCard.style.cssText = css(
-      "display:flex;",
-      "flex-direction:column;",
-      "align-items:flex-start;",
-      "gap:10px;",
-      "padding:12px;",
-      "border-radius:14px;",
-      "border:1px solid rgba(255,255,255,.12);",
-      "background:rgba(255,255,255,.035);",
-      "box-shadow:inset 0 1px 0 rgba(255,255,255,.04);"
-    );
-
-    const currentDictionaryTitle = document.createElement("div");
-    currentDictionaryTitle.textContent = t("Dictionary stack");
-    currentDictionaryTitle.style.cssText = css(
-      "font-size:13px;",
-      "font-weight:700;",
-      "opacity:.95;",
-      "user-select:none;",
-      "text-transform:uppercase;",
-      "letter-spacing:.35px;"
-    );
-
-    const dictionaryPacksInfo = document.createElement("div");
-    dictionaryPacksInfo.style.cssText = css(
-      "width:100%;",
-      "font-size:11px;",
-      "line-height:1.45;",
-      "opacity:.92;",
-      "display:flex;",
-      "flex-direction:column;",
-      "gap:8px;"
-    );
+    const dictionaryPacksInfo = make("div", "at-packs");
 
     function escapeHtml(value) {
       return String(value || "")
@@ -3268,25 +3521,34 @@
         .replace(/'/g, "&#39;");
     }
 
+    // Same dash in every name, whatever the file says
+    function plainDash(name) {
+      return String(name).trim().replace(/\s+[\u2013\u2014]\s+/g, " - ");
+    }
+
     function getDictionaryPackDisplayName(pack, id) {
       const meta = pack && pack.meta && typeof pack.meta === "object" ? pack.meta : {};
-      return String(meta.name || meta.label || id || "Dictionary pack").trim();
+      return plainDash(meta.name || meta.label || id || "Dictionary pack");
     }
 
     function getDictionaryPackSecondaryLabel(pack, id, countOverride = null) {
       const count = Number.isFinite(countOverride)
         ? countOverride
         : Object.keys(pack?.entries || {}).length;
-      const entriesLabel = count === 1 ? t("1 entry") : tf("{n} entries", { n: count });
-      return entriesLabel;
+      if (count === 1) return t("1 entry");
+      let shown = String(count);
+      try { shown = count.toLocaleString(getDraftLang().replace("_", "-")); } catch (_) {}
+      return tf("{n} entries", { n: count }).replace(String(count), shown);
     }
 
     function getDictionaryPackVersionLabel(pack) {
       const raw = String(pack?.meta?.dictVersion || "0").trim().replace(/^v\s*/i, "");
-      return "v " + (raw || "0");
+      return raw || "0";
     }
 
     let updateAvailablePackIds = new Set();
+    // Dictionaries found on GitHub by the last successful check: only these can be said to be up to date
+    let checkedPackIds = new Set();
     let pendingDictionaryUpdatesByPackId = new Map();
 
     function renderDictionaryPacksInfo() {
@@ -3353,7 +3615,7 @@
         const rawCount = Object.keys(entries).length;
         const type = getPackType(pack);
 
-        if (type === "core" || type === "user") return rawCount;
+        if (type === "core" || type === "user") return rawCount + getRemovedKeys(pack).length;
 
         const baseTypes = type === "system" ? new Set(["core"]) : new Set(["core", "system"]);
         const baseIds = activeIds.filter((otherId) => {
@@ -3378,100 +3640,59 @@
         return count;
       };
 
-      const renderPackLine = ({ id, pack }, active = true, config) => {
+      const renderPackLine = ({ id, pack }, active) => {
         const name = getDictionaryPackDisplayName(pack, id);
         const type = getPackType(pack);
         const packId = String(id || "").trim();
-        const opacity = active ? "1" : ".62";
-        const supportsUpdateStatus = type === "core" || type === "system";
-        const hasUpdate = updateAvailablePackIds.has(packId);
-        const statusHtml = active && supportsUpdateStatus
-          ? hasUpdate
-            ? "<button type='button' class='at-pack-update' data-pack-id='" + escapeHtml(packId) + "' style='appearance:none;padding:0;margin:0;border:0;background:transparent;color:rgba(255,95,95,.95);font:inherit;font-size:9.5px;font-weight:800;line-height:1;cursor:pointer;text-transform:lowercase;'>" + escapeHtml(t("update")) + "</button>"
-            : "<span style='font-size:9.5px;font-weight:600;color:rgba(255,255,255,.42);'>" + escapeHtml(t("up to date")) + "</span>"
-          : "";
-        const entryCount = getEffectiveEntryCount({ id, pack });
-        const secondaryHtml = type === "user"
-          ? ""
-          : "<span style='font-size:9.5px;font-weight:600;color:rgba(255,255,255,.42);'>· " + escapeHtml(getDictionaryPackSecondaryLabel(pack, id, entryCount)) + "</span>" +
-            (statusHtml ? "<span style='font-size:9.5px;font-weight:600;color:rgba(255,255,255,.42);'>·</span>" + statusHtml : "");
-        const label = type === "user" ? getDictionaryPackSecondaryLabel(pack, id, entryCount) : getDictionaryPackVersionLabel(pack);
-        const toggleBg = active ? "rgba(70,190,110,.09)" : "rgba(255,255,255,.018)";
-        const toggleBorder = active ? "rgba(90,220,135,.36)" : "rgba(255,255,255,.10)";
-        const toggleColor = active ? "rgba(95,220,140,.68)" : "rgba(255,255,255,.22)";
+        const hasUpdate = active && updateAvailablePackIds.has(packId);
+        const details = getDictionaryPackSecondaryLabel(pack, id, getEffectiveEntryCount({ id, pack })) +
+          (active && !hasUpdate && checkedPackIds.has(packId) ? " · " + t("up to date") : "");
 
-        return "<div class='at-pack-row' data-pack-id='" + escapeHtml(id) + "' style='display:grid;grid-template-columns:18px minmax(0,1fr) auto 16px;column-gap:8px;align-items:center;width:100%;min-width:0;cursor:default;opacity:" + opacity + ";text-align:left;'>" +
-          "<button type='button' class='at-pack-toggle' aria-label='" + escapeHtml(tf(active ? "Disable {name}" : "Enable {name}", { name })) + "' style='appearance:none;padding:0;margin:0;width:16px;height:16px;border-radius:5px;border:1px solid " + toggleBorder + ";background:" + toggleBg + ";color:" + toggleColor + ";font-size:10px;font-weight:800;line-height:14px;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);cursor:pointer;'>" + (active ? "&#10003;" : "") + "</button>" +
-          "<span style='min-width:0;display:flex;align-items:baseline;justify-content:flex-start;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;'>" +
-            "<span style='font-size:11.5px;font-weight:700;color:rgba(255,255,255,.92);overflow:hidden;text-overflow:ellipsis;text-align:left;'>" + escapeHtml(name) + "</span>" +
-            "<span style='display:inline-flex;align-items:baseline;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;'>" + secondaryHtml + "</span>" +
-          "</span>" +
-          "<span style='padding:2px 7px;border-radius:5px;background:" + config.badgeBg + ";color:rgba(255,255,255,.88);font-size:10.5px;font-weight:700;white-space:nowrap;justify-self:end;'>" + escapeHtml(label) + "</span>" +
-          "<button type='button' class='at-pack-delete' title='" + escapeHtml(t("Delete")) + "' aria-label='" + escapeHtml(t("Delete") + " " + name) + "' style='appearance:none;padding:0;margin:0;width:16px;height:16px;border:0;border-radius:5px;background:transparent;color:rgba(255,120,120,.85);font-size:14px;font-weight:700;line-height:16px;cursor:pointer;'>&times;</button>" +
+        return "<div class='at-pack-row' data-pack-id='" + escapeHtml(id) + "'" + (active ? "" : " data-off") + ">" +
+          "<button type='button' class='at-switch at-pack-toggle' role='switch' aria-checked='" + active + "' aria-label='" + escapeHtml(name) + "'></button>" +
+          "<div class='at-name'><b title='" + escapeHtml(name) + "'>" + escapeHtml(name) + "</b><small>" + escapeHtml(details) + "</small></div>" +
+          (hasUpdate ? "<button type='button' class='at-pack-update' data-pack-id='" + escapeHtml(packId) + "'>" + escapeHtml(t("Update")) + "</button>" : "") +
+          (type === "user" ? "" : "<span class='at-chip'>" + escapeHtml(getDictionaryPackVersionLabel(pack)) + "</span>") +
+          "<button type='button' class='at-pack-delete' title='" + escapeHtml(t("Delete")) + "' aria-label='" + escapeHtml(t("Delete") + " " + name) + "'>&times;</button>" +
         "</div>";
       };
 
-      const renderSection = (config, items, emptyText) => {
-        const infoButton = config.info
-          ? "<button type='button' class='at-section-info' data-info-title='" + escapeHtml(config.title) + "' data-info-text='" + escapeHtml(config.info) + "' aria-label='" + escapeHtml(tf("About {title}", { title: config.title })) + "' style='appearance:none;padding:0;margin:0;width:13px;height:13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:rgba(255,255,255,.50);font-size:8px;font-weight:800;line-height:11px;display:inline-flex;align-items:center;justify-content:center;cursor:help;position:absolute;right:0;top:50%;transform:translateY(-50%);'>?</button>"
-          : "";
-        const titlePadding = config.info ? "18px" : "0";
-        let body = "";
-        if (!items.length) {
-          body += "<div style='font-size:11.5px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>" +
-            escapeHtml(config.unavailableText || emptyText) +
-          "</div>";
-        } else {
-          body += items
-            .map((item) => renderPackLine(item, activeSet.has(item.id), config))
-            .join("");
-        }
-
-        return "<div style='display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:8px;align-items:center;min-height:58px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.10);border-left:2px solid " + config.color + ";background:linear-gradient(135deg," + config.bg + ",rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.04);text-align:left;'>" +
-          "<div style='width:24px;height:24px;display:flex;align-items:center;justify-content:center;color:" + config.color + ";'>" + config.icon + "</div>" +
-          "<div style='min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;'>" +
-            "<div style='min-width:0;text-align:left;line-height:16px;height:16px;'>" +
-              "<span style='position:relative;display:inline-block;padding-right:" + titlePadding + ";font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:" + config.color + ";text-align:left;white-space:nowrap;line-height:16px;'>" + escapeHtml(config.title) + infoButton + "</span>" +
-            "</div>" +
-            "<div style='display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;min-width:0;'>" + body + "</div>" +
-          "</div>" +
-        "</div>";
+      const renderSection = (config, items) => {
+        // Personal dictionaries appear once there are some
+        if (!items.length && !config.emptyText) return "";
+        return "<div class='at-cap'>" + escapeHtml(config.title) +
+          "<button type='button' class='at-section-info' data-info-text='" + escapeHtml(config.info) + "' aria-label='" + escapeHtml(tf("About {title}", { title: config.title })) + "'>?</button></div>" +
+          (items.length
+            ? items.map((item) => renderPackLine(item, activeSet.has(item.id))).join("")
+            : "<div class='at-empty'>" + escapeHtml(config.emptyText) + "</div>");
       };
 
-      const icons = {
-        language:
-          "<svg width='28' height='28' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-          "<circle cx='12' cy='12' r='9' stroke='currentColor' stroke-width='2'/>" +
-          "<path d='M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>" +
-          "</svg>",
-        system:
-          "<svg width='28' height='28' viewBox='0 0 24 24' fill='currentColor' xmlns='http://www.w3.org/2000/svg'>" +
-          "<path d='M9 3a3 3 0 0 1 6 0v2h3a2 2 0 0 1 2 2v3h-2a3 3 0 1 0 0 6h2v3a2 2 0 0 1-2 2h-4v-2a3 3 0 1 0-6 0v2H6a2 2 0 0 1-2-2v-4h2a3 3 0 1 0 0-6H4V7a2 2 0 0 1 2-2h3V3z'/>" +
-          "</svg>",
-        custom:
-          "<svg width='28' height='28' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-          "<path d='M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/>" +
-          "<path d='M4.5 8L12 12.2 19.5 8M12 12.2V21' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/>" +
-          "</svg>",
-        user:
-          "<svg width='28' height='28' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-          "<path d='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' stroke='currentColor' stroke-width='2'/>" +
-          "<path d='M4 21a8 8 0 0 1 16 0' stroke='currentColor' stroke-width='2' stroke-linecap='round'/>" +
-          "</svg>"
-      };
+      const focused = dictionaryPacksInfo.contains(document.activeElement) ? document.activeElement : null;
+      const focusedPackId = focused?.closest(".at-pack-row")?.dataset.packId;
+      const systemItems = sortPackItems([...systemPacks, ...availableSystemPacks]);
+      infoTip.hidden = true;
 
       dictionaryPacksInfo.innerHTML =
-        renderSection({ title: t("Language"), type: "core", color: "#5fa2ff", bg: "rgba(65,140,255,.13)", badgeBg: "rgba(65,120,190,.55)", icon: icons.language, unavailableText: t("No language available"), info: t("Base Alchemy UI translation for one language. Disable it to turn off the active translation stack.") }, sortPackItems(languagePacks), t("No active language")) +
-        renderSection({ title: t("Game systems"), type: "system", color: "#b978ff", bg: "rgba(170,95,255,.13)", badgeBg: "rgba(115,70,160,.55)", icon: icons.system, unavailableText: t("No system dictionary available"), info: t("Translations for the interface of a specific game system. It does not translate that system's rules or content.") }, sortPackItems([...systemPacks, ...availableSystemPacks]), t("No system dictionary active")) +
-        renderSection({ title: t("Custom packs"), type: "custom", color: "#ff9440", bg: "rgba(255,145,65,.13)", badgeBg: "rgba(170,95,40,.55)", icon: icons.custom, unavailableText: t("No custom pack available"), info: t("Optional add-on dictionaries for homebrew, table-specific vocabulary, or extra UI terms.") }, sortPackItems([...customPacks, ...availableCustomPacks]), t("No custom pack active")) +
-        renderSection({ title: t("User overrides"), type: "user", color: "#48c879", bg: "rgba(70,190,110,.13)", badgeBg: "rgba(50,130,75,.55)", icon: icons.user, unavailableText: t("No user overrides available"), info: t("Your personal edits. These entries are applied after other modules and can override them.") }, sortPackItems([...userPacks, ...availableUserPacks]), t("No user overrides"));
+        renderSection({ title: t("Language"), emptyText: t("No language available"), info: t("Base Alchemy UI translation for one language. Disable it to turn off the active translation stack.") }, sortPackItems(languagePacks)) +
+        renderSection({ title: t("Game systems"), emptyText: t("No system dictionary available"), info: t("Translations for the interface of a specific game system. It does not translate that system's rules or content.") + " " + t("In a game or universe, the dictionaries of the other systems are set aside.") }, systemItems) +
+        renderSection({ title: t("Custom packs"), info: t("Optional add-on dictionaries for homebrew, table-specific vocabulary, or extra UI terms.") }, sortPackItems([...customPacks, ...availableCustomPacks])) +
+        renderSection({ title: t("User overrides"), info: t("Your personal edits. These entries are applied after other modules and can override them.") }, sortPackItems([...userPacks, ...availableUserPacks]));
+
+      // The list was drawn again: the keyboard stays on the same switch
+      if (focusedPackId) [...dictionaryPacksInfo.querySelectorAll(".at-pack-row")].find((row) => row.dataset.packId === focusedPackId)?.querySelector(".at-pack-toggle").focus();
+
+      subtitleCount.textContent = activeIds.length === 0
+        ? t("No active language")
+        : activeIds.length === 1 ? t("1 active dictionary") : tf("{n} active dictionaries", { n: activeIds.length });
 
       dictionaryPacksInfo.querySelectorAll(".at-section-info").forEach((button) => {
         const showInfo = () => {
-          setCurrentDictionaryStatus(button.dataset.infoText || "", "rgba(255,255,255,.68)", true);
+          infoTip.textContent = button.dataset.infoText || "";
+          infoTip.hidden = false;
+          infoTip.style.top = button.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 6 + "px";
         };
         const hideInfo = () => {
-          restoreCurrentDictionaryStatus();
+          infoTip.hidden = true;
         };
 
         button.addEventListener("mouseenter", showInfo);
@@ -3496,6 +3717,7 @@
         });
       });
 
+
       dictionaryPacksInfo.querySelectorAll(".at-pack-toggle").forEach((button) => {
         button.addEventListener("click", (event) => {
           event.preventDefault();
@@ -3511,12 +3733,15 @@
           const type = getPackType(pack);
 
           if (type === "core") {
+            rememberActiveStack();
             if (activeSet.has(packId)) {
               draftActivePackIds = [];
               draftEnabled = false;
             } else {
               draftEnabled = true;
-              draftActivePackIds = normalizeActivePackIds(packs, [packId], getPackLang(pack));
+              const lang = getPackLang(pack);
+              const previousIds = Array.isArray(lastStacks[lang]) ? lastStacks[lang] : [];
+              draftActivePackIds = normalizeActivePackIds(packs, [packId, ...previousIds, ...draftActivePackIds], lang);
             }
 
             updateUnsavedChangesState();
@@ -3544,56 +3769,26 @@
 
     function refreshCurrentDictionaryInfo() {
       updateAvailablePackIds = new Set();
+      checkedPackIds = new Set();
       renderDictionaryPacksInfo();
       refreshCurrentDictionaryStatus();
     }
 
-    const currentDictionaryFooter = document.createElement("div");
-    currentDictionaryFooter.style.cssText = css(
-      "width:100%;",
-      "margin-top:auto;",
-      "padding-top:0;",
-      "border-top:0;",
-      "display:flex;",
-      "flex-direction:row;",
-      "align-items:center;",
-      "justify-content:space-between;",
-      "gap:10px;"
-    );
+    const infoTip = make("div", "at-tip");
+    infoTip.hidden = true;
+    const subtitleCount = make("span", "");
+    const subtitleStatus = make("span", "");
+    subtitle.append(subtitleCount, subtitleStatus);
 
-    const currentDictionaryStatus = document.createElement("div");
-    currentDictionaryStatus.textContent = t("Status: Up to date");
-    currentDictionaryStatus.style.cssText = css(
-      "font-size:11px;",
-      "line-height:1.25;",
-      "opacity:.82;",
-      "white-space:normal;",
-      "min-width:0;",
-      "flex:1 1 auto;",
-      "color:rgba(255,255,255,.78);"
-    );
-
-    let currentDictionaryStatusBase = {
-      text: currentDictionaryStatus.textContent,
-      color: currentDictionaryStatus.style.color || "rgba(255,255,255,.78)"
-    };
-
-    function setCurrentDictionaryStatus(text, color = "rgba(255,255,255,.78)", temporary = false) {
-      currentDictionaryStatus.textContent = text;
-      currentDictionaryStatus.style.color = color;
-      if (!temporary) {
-        currentDictionaryStatusBase = { text, color };
-      }
-    }
-
-    function restoreCurrentDictionaryStatus() {
-      currentDictionaryStatus.textContent = currentDictionaryStatusBase.text;
-      currentDictionaryStatus.style.color = currentDictionaryStatusBase.color;
+    function setCurrentDictionaryStatus(text, color = "") {
+      subtitleStatus.textContent = text ? " · " + text : "";
+      subtitleStatus.style.color = color;
     }
 
     async function refreshCurrentDictionaryStatus() {
       pendingDictionaryUpdatesByPackId = new Map();
       updateAvailablePackIds = new Set();
+      checkedPackIds = new Set();
 
       const packs = draftPacks && typeof draftPacks === "object" && !Array.isArray(draftPacks)
         ? draftPacks
@@ -3604,52 +3799,42 @@
         const type = getDictionaryPackType(pack);
         if (type !== "core" && type !== "system") return false;
         const meta = pack?.meta && typeof pack.meta === "object" ? pack.meta : {};
-        return String(meta.source || "").toLowerCase() === "github" && !!meta.id;
+        return ["github", "local"].includes(String(meta.source || "").toLowerCase()) && !!meta.id;
       });
-
       if (Object.keys(packs).length === 0) {
-        setCurrentDictionaryStatus("Status:", "rgba(255,255,255,.55)");
+        setCurrentDictionaryStatus("");
         return;
       }
 
       if (candidates.length === 0) {
-        setCurrentDictionaryStatus(t("Status: Local dictionary"), "rgba(255,255,255,.62)");
+        setCurrentDictionaryStatus("");
         return;
       }
 
-      setCurrentDictionaryStatus(t("Status: Checking…"), "rgba(120,190,255,.92)");
+      setCurrentDictionaryStatus("…");
 
       try {
         const dictionaries = await listGithubDictionaries();
 
-        for (const [id, pack] of candidates) {
-          const meta = pack?.meta && typeof pack.meta === "object" ? pack.meta : {};
-          const remote = dictionaries.find((dict) => {
-            if (meta.id && dict.id === meta.id) return true;
-            if (meta.sourceUrl && dict.url === meta.sourceUrl) return true;
-            return false;
-          });
-          if (!remote) continue;
+        saveUpdateCheck(Date.now(), dictionaries);
 
-          const localVersion = String(meta.dictVersion || "0");
-          const remoteVersion = String(remote.dictVersion || "0");
-          if (compareDictionaryVersions(remoteVersion, localVersion) > 0) {
-            const packId = String(id || "").trim();
-            updateAvailablePackIds.add(packId);
-            pendingDictionaryUpdatesByPackId.set(packId, remote);
-          }
+        const updates = findDictionaryUpdates(packs, draftActivePackIds, dictionaries);
+        for (const [packId, remote] of updates) {
+          updateAvailablePackIds.add(packId);
+          pendingDictionaryUpdatesByPackId.set(packId, remote);
         }
+        for (const [packId, pack] of candidates) if (findPublishedDictionary(pack.meta, dictionaries)) checkedPackIds.add(packId);
 
         if (updateAvailablePackIds.size > 0) {
           renderDictionaryPacksInfo();
-          setCurrentDictionaryStatus(t("Status: Update available"), "rgba(255,190,120,.95)");
+          setCurrentDictionaryStatus(t("Update available"), "#e6c88f");
         } else {
           renderDictionaryPacksInfo();
-          setCurrentDictionaryStatus(t("Status: Up to date"), "rgba(120,210,150,.95)");
+          setCurrentDictionaryStatus(checkedPackIds.size ? t("up to date") : "");
         }
       } catch (e) {
         console.warn("[A-Translator] Version check failed", e);
-        setCurrentDictionaryStatus(t("Status: Check failed"), "rgba(255,140,140,.95)");
+        setCurrentDictionaryStatus(t("Status: Check failed"), "#ff8f94");
       }
     }
 
@@ -3660,7 +3845,7 @@
       const ok = await openConfirmDialog({
         title: t("Update module"),
         message:
-          (pendingDictionaryUpdate.label || pendingDictionaryUpdate.name || pendingDictionaryUpdate.id || t("Dictionary")) +
+          plainDash(pendingDictionaryUpdate.label || pendingDictionaryUpdate.name || pendingDictionaryUpdate.id || t("Dictionary")) +
           "\n\n" + t("This will update this module to the latest GitHub version."),
         confirmLabel: t("Update"),
         cancelLabel: t("Cancel")
@@ -3711,168 +3896,35 @@
       }
     }
 
-    const currentDictionaryControls = document.createElement("div");
-    currentDictionaryControls.style.cssText = css(
-      "margin-left:auto;",
-      "display:flex;",
-      "flex-direction:row;",
-      "align-items:center;",
-      "justify-content:flex-end;",
-      "gap:10px;",
-      "white-space:nowrap;"
-    );
-
-    currentDictionaryFooter.append(currentDictionaryStatus, currentDictionaryControls);
     refreshCurrentDictionaryInfo();
-    currentDictionaryCard.append(currentDictionaryTitle, dictionaryPacksInfo, currentDictionaryFooter);
-    dictionaryCards.append(exportRow, currentDictionaryCard);
+    const listView = make("div", "at-scroll", header, make("div", "at-rule", svg(GLOBE, 14)), dictionaryPacksInfo);
 
-
-    const functionsBar = document.createElement("div");
-    functionsBar.style.cssText = css(
-      "display:flex;",
-      "flex-direction:column;",
-      "gap:10px;",
-      "align-items:stretch;",
-      "width:100%;"
-    );
-
-    functionsBar.append(dictionaryCards);
-    header.append(headerTop, functionsBar);
-
-    const body = document.createElement("div");
-    body.style.cssText = css(
-      "padding:10px 12px;",
-      "display:none;",
-      "flex-direction:column;",
-      "gap:10px;",
-      "align-items:stretch;",
-      "overflow:hidden;",
-      "min-height:0;",
-      "flex:1 1 auto;",
-      "max-height:none;"
-    );
-
-    const funcBlock = document.createElement("div");
-    funcBlock.style.cssText = css(
-      "width:100%;",
-      "align-self:stretch;",
-      "display:grid;",
-      "grid-template-columns: 1fr auto;",
-      "grid-template-rows: auto auto;",
-      "column-gap:12px;",
-      "row-gap:0;",
-      "text-align:left;",
-      "flex:0 0 auto;"
-    );
-
-    const titleWrap = document.createElement("div");
-    titleWrap.style.cssText = css(
-      "grid-column:1;",
-      "grid-row:1;",
-      "display:flex;",
-      "align-items:baseline;",
-      "gap:8px;",
-      "justify-content:flex-start;",
-      "min-width:0;",
-      "text-align:left;"
-    );
-
-    const hint = document.createElement("div");
-    hint.textContent = t("DICTIONARY EDITOR");
-    hint.style.cssText = css(
-      "font-weight:600;",
-      "font-size:12px;",
-      "opacity:.9;",
-      "margin:0;",
-      "padding:0;",
-      "line-height:1.1;",
-      "text-align:left;"
-    );
-
-    const entryCountLabel = document.createElement("div");
-    entryCountLabel.style.cssText = css(
-      "font-size:11px;",
-      "opacity:.55;",
-      "white-space:nowrap;"
-    );
-
-    titleWrap.append(hint);
+    const btnBack = makeRoundButton(t("Close dictionary editor"), "<path d='M15 5l-7 7 7 7'/>");
+    btnBack.addEventListener("click", () => showDictionaryEditor(false));
+    const entryCountLabel = make("small", "");
+    const editorTitle = make("div", "at-cap", t("DICTIONARY EDITOR"), entryCountLabel);
 
     const searchInput = document.createElement("input");
     searchInput.type = "search";
     searchInput.placeholder = t("Search…");
     searchInput.autocomplete = "off";
     searchInput.spellcheck = false;
-    searchInput.style.cssText = css(
-      "grid-column:2;",
-      "grid-row:1;",
-      "justify-self:end;",
-      "align-self:center;",
-      "width:260px;",
-      "max-width:40vw;",
-      "padding:6px 10px;",
-      "border-radius:999px;",
-      "border:1px solid rgba(255,255,255,.18);",
-      "background:#0b0b0b;",
-      "color:#eee;",
-      "font-size:12px;",
-      "outline:none;",
-      "text-align:left;"
-    );
-
     const hintDescription = document.createElement("div");
-    hintDescription.style.cssText = css(
-      "grid-column:1;",
-      "grid-row:2;",
-      "justify-self:start;",
-      "text-align:left;",
-      "font-size:12px;",
-      "opacity:.75;",
-      "line-height:1.1;",
-      "margin:0;",
-      "margin-top:-7px;"
-    );
+    hintDescription.className = "at-hint";
     hintDescription.textContent = t("One entry per line. Use the format: ");
     const em = document.createElement("em");
     em.textContent = "key = translation";
     hintDescription.append(em);
 
-    const btnFindCandidates = makePillButton(t("Find untranslated text"), [
-      "grid-column:2;",
-      "grid-row:2;",
-      "justify-self:end;",
-      "margin-top:7px;",
-      "padding:5px 11px;",
-      "background:rgba(65,120,190,.45);",
-      "color:#eef6ff;"
-    ]);
-    btnFindCandidates.removeAttribute("title");
+    const btnFindCandidates = makePillButton(t("Find untranslated text"));
     attachTooltip(btnFindCandidates, t("Scan the current Alchemy screen"), "top");
-    hoverBg(btnFindCandidates, "rgba(65,120,190,.45)", "rgba(75,145,220,.72)");
 
-    funcBlock.append(titleWrap, searchInput, hintDescription, btnFindCandidates);
+    const body = make("div", "at-body", make("div", "at-bar", btnBack, editorTitle, searchInput, btnFindCandidates), hintDescription);
+    body.hidden = true;
 
     textarea = document.createElement("textarea");
     textarea.id = "alchemy-translate-textarea";
     textarea.spellcheck = false;
-    textarea.style.cssText = css(
-      "width:100%;",
-      "height:auto;",
-      "min-height:0;",
-      "max-height:none;",
-      "flex:1 1 auto;",
-      "resize:none;",
-      "padding:10px 12px;",
-      "border-radius:10px;",
-      "border:1px solid rgba(255,255,255,.18);",
-      "background:#0b0b0b;",
-      "color:#eee;",
-      "overflow:auto;",
-      "font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;",
-      "outline:none;"
-    );
-
     function escapeRegExp(s) {
       return String(s || "").replace(/[.*+?^{}$()|[\]\\]/g, "\\$&");
     }
@@ -3884,6 +3936,7 @@
 
     function renderTextarea() {
       const q = String(filterQuery || "").trim();
+      draftDictBeforeTyping = { ...draftDict };
 
       if (candidateMode) {
         const re = q ? new RegExp(escapeRegExp(q), "i") : null;
@@ -3897,7 +3950,7 @@
         textarea.value = visibleCandidates
           .map((candidate) => candidate.text + " = " + (draftDict[candidate.normalized] || ""))
           .join("\n");
-        entryCountLabel.textContent = visibleCandidates.length + " candidates";
+        entryCountLabel.textContent = "(" + visibleCandidates.length + ")";
         return;
       }
 
@@ -3947,25 +4000,14 @@
         parsed[entry.src] = entry.dst;
       }
 
-      if (candidateMode) {
-        for (const [k, v] of Object.entries(parsed)) draftDict[k] = v;
-        for (const k of visibleCandidateKeys) {
-          if (!Object.prototype.hasOwnProperty.call(parsed, k)) delete draftDict[k];
-        }
-      } else if (!q) {
+      if (!candidateMode && !q) {
         draftDict = parsed;
       } else {
-        for (const [k, v] of Object.entries(parsed)) {
-          draftDict[k] = v;
-        }
-
-        if (Array.isArray(currentFilteredKeys)) {
-          for (const k of currentFilteredKeys) {
-            if (!Object.prototype.hasOwnProperty.call(parsed, k)) {
-              delete draftDict[k];
-            }
-          }
-        }
+        // Only some lines are shown: start again from the whole dictionary at each key typed, so that the
+        // unfinished words ("zebra o", "zebra on") are not kept.
+        draftDict = { ...draftDictBeforeTyping };
+        for (const k of (candidateMode ? visibleCandidateKeys : currentFilteredKeys) || []) delete draftDict[k];
+        Object.assign(draftDict, parsed);
       }
 
       updateEntryCount();
@@ -4005,81 +4047,12 @@
       textarea.focus();
     });
 
-    body.append(funcBlock, textarea);
+    body.append(textarea);
 
-    const footer = document.createElement("div");
-    footer.style.cssText = css(
-      "padding:12px 12px 14px 12px;",
-      "display:flex;",
-      "flex-direction:row;",
-      "align-items:center;",
-      "justify-content:space-between;",
-      "gap:10px;",
-      "border-top:1px solid rgba(255,255,255,.12);",
-      "flex-shrink:0;"
-    );
-
-    const footerLeft = document.createElement("div");
-    footerLeft.style.cssText = css(
-      "display:flex !important;",
-      "flex-direction:row !important;",
-      "flex-wrap:nowrap !important;",
-      "align-items:center !important;",
-      "justify-content:flex-start !important;",
-      "gap:10px;",
-      "min-width:0;"
-    );
-
-    toggleRow.style.cssText = css(
-      "display:flex !important;",
-      "flex-direction:row !important;",
-      "flex-wrap:nowrap !important;",
-      "align-items:center !important;",
-      "justify-content:center !important;",
-      "gap:10px;",
-      "white-space:nowrap;",
-      "height:32px;",
-      "padding:0 12px;",
-      "border-radius:999px;",
-      "background:transparent;"
-    );
-
-    const footerRight = document.createElement("div");
-    footerRight.style.cssText = css(
-      "margin-left:auto;",
-      "display:flex !important;",
-      "flex-direction:row !important;",
-      "flex-wrap:nowrap !important;",
-      "justify-content:flex-end !important;",
-      "align-items:center !important;",
-      "gap:10px;"
-    );
-
-    const btnClose = makePillButton(t("Cancel"), [
-      "padding:6px 12px;",
-      "background:#1b1b1b;",
-      "color:#eee;"
-    ]);
-
-    const btnSave = makePillButton(t("Save"), [
-      "background:rgba(40,120,70,.55);",
-      "color:#fff;",
-      "font-weight:600;"
-    ]);
-    btnSave.removeAttribute("title");
+    const btnClose = makePillButton(t("Cancel"));
+    const btnSave = makePillButton(t("Save"), "at-main");
     attachTooltip(btnSave, t("Save and close"), "top");
-    hoverBg(btnSave, "rgba(40,120,70,.55)", "rgba(70,170,110,.9)");
     btnSave.disabled = true;
-    btnSave.style.opacity = ".45";
-    btnSave.style.cursor = "default";
-
-    const btnResetDictionary = makePillButton(t("Delete all modules"), [
-      "background:rgba(120,40,40,.55);",
-      "color:#f3f3f3;",
-      "font-weight:500;"
-    ]);
-    btnResetDictionary.removeAttribute("title");
-    hoverBg(btnResetDictionary, "rgba(120,40,40,.55)", "rgba(150,50,50,.7)");
 
     btnResetDictionary.addEventListener("click", () => {
       openConfirmDialog({
@@ -4110,27 +4083,23 @@
       });
     });
 
-    const unsavedChangesLabel = document.createElement("div");
-    unsavedChangesLabel.textContent = "";
-    unsavedChangesLabel.style.cssText = css(
-      "font-size:12px;",
-      "color:rgba(255,190,120,.95);",
-      "white-space:nowrap;",
-      "opacity:.9;"
-    );
+    const unsavedChangesLabel = make("div", "at-unsaved");
+    const btnCloseWindow = makeRoundButton(t("Close"), "<circle cx='12' cy='12' r='10' fill='currentColor' stroke='none'/><path d='M9 9l6 6M15 9l-6 6' stroke='#16181d'/>");
+    btnCloseWindow.classList.add("at-close");
 
-    footerLeft.append(btnResetDictionary, unsavedChangesLabel);
-    footerRight.append(btnSave, btnClose);
-    footer.append(footerLeft, footerRight);
-
-    panel.append(header, body, footer);
+    const footer = make("div", "at-footer", unsavedChangesLabel, btnClose, btnSave);
+    panel.prepend(btnCloseWindow);
+    panel.append(listView, body, footer, infoTip);
     overlay.append(panel);
     document.documentElement.appendChild(overlay);
 
     updateEntryCount();
     setUnsavedChanges(false);
 
-    const close = () => overlay.remove();
+    const close = () => {
+      for (const b of [btnSave, btnEditDictionary, btnFindCandidates]) b.dispatchEvent(new Event("mouseleave")); // hides their tooltip
+      overlay.remove();
+    };
 
     async function requestClose() {
       if (!hasUnsavedChanges) {
@@ -4153,6 +4122,7 @@
       if (e.target === overlay) requestClose();
     });
     btnClose.addEventListener("click", requestClose);
+    btnCloseWindow.addEventListener("click", requestClose);
 
 function applyEditsFromTextarea() {
   const lines = String(textarea.value || "").split("\n");
@@ -4164,14 +4134,31 @@ function applyEditsFromTextarea() {
 
     if (dst) {
       draftDict[src] = dst;
-    } else {
+    } else if (!candidateMode) {
       delete draftDict[src];
     }
   }
 }
 
-btnSave.addEventListener("click", () => {
+btnSave.addEventListener("click", async () => {
       if (draftTextEditedByUser) applyEditsFromTextarea();
+
+      // Many lines gone at once (text emptied or replaced by mistake): ask first.
+      const storedPacks = loadDictionaryPacks();
+      const alreadyRemoved = new Set(Object.values(storedPacks).flatMap(getRemovedKeys));
+      const newlyRemoved = new Set([...Object.values(draftPacks).flatMap(getRemovedKeys), ...findRemovedKeys()]);
+      const removedCount = [...newlyRemoved].filter((k) => !alreadyRemoved.has(k)).length;
+      if (removedCount > 20) {
+        const ok = await openConfirmDialog({
+          title: t("Delete"),
+          message: tf("{n} entries", { n: removedCount }),
+          confirmLabel: t("Delete"),
+          cancelLabel: t("Cancel"),
+          danger: true
+        });
+        if (!ok) return;
+      }
+
       commitTextEdits();
       removeMisreadUserEntries();
 
@@ -4190,6 +4177,8 @@ btnSave.addEventListener("click", () => {
       ? normalizeActivePackIds(draftPacks, draftActivePackIds, savedLang)
       : [];
     saveActivePackIds(draftActivePackIds);
+    rememberActiveStack();
+    saveLastStacks(lastStacks);
 
     draftMeta = { ...(draftMeta || {}), lang: draftMeta?.lang || savedLang, dictVersion: draftMeta?.dictVersion || "1" };
     saveMeta(draftMeta);
@@ -4205,7 +4194,10 @@ btnSave.addEventListener("click", () => {
   });
 
   overlay.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") requestClose();
+    if (e.key === "Escape") {
+      if (openedMenu) closeMenu(true);
+      else requestClose();
+    }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
       btnSave.click();
@@ -4213,142 +4205,21 @@ btnSave.addEventListener("click", () => {
     });
   }
 
-  function mountButtons() {
-    if (document.getElementById("alchemy-translate-buttons")) return;
+  // A newer version of an active dictionary exists on GitHub (red dot in the "apps" menu).
+  function hasDictionaryUpdate() {
+    return findDictionaryUpdates(loadDictionaryPacks(), loadActivePackIds(), loadUpdateCheck().dictionaries).size > 0;
+  }
 
-    const box = document.createElement("div");
-    box.id = "alchemy-translate-buttons";
-
-    box.style.cssText = css(
-      "position:fixed;left:" + loadButtonPos().x + "px;top:" + loadButtonPos().y + "px;width:56px;",
-      "z-index:2147483647;display:flex;flex-direction:column;gap:6px;align-items:center;"
-    );
-
-    const mkIconBtn = (label, svg) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.removeAttribute("title");
-      b.setAttribute("aria-label", label);
-
-      b.style.cssText = css(
-        "width:36px;height:36px;",
-        "border-radius:999px;",
-        "border:1px solid rgba(255,255,255,.16);",
-        "background:rgba(20,20,22,.70);",
-        "backdrop-filter: blur(6px);",
-        "color:rgba(255,255,255,.9);",
-        "display:flex;align-items:center;justify-content:center;",
-        "cursor:pointer;",
-        "box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 18px rgba(0,0,0,.35);",
-        "position:relative;"
-      );
-
-      b.innerHTML = svg;
-
-      const tip = document.createElement("div");
-      tip.textContent = label;
-      tip.style.cssText = css(
-        "position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);",
-        "padding:6px 8px;border-radius:10px;",
-        "background:rgba(18,18,20,.92);",
-        "border:1px solid rgba(255,255,255,.12);",
-        "color:rgba(255,255,255,.92);",
-        "font:12px/1.2 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;",
-        "white-space:nowrap;",
-        "box-shadow:0 10px 30px rgba(0,0,0,.45);",
-        "backdrop-filter: blur(8px);",
-        "pointer-events:none;",
-        "opacity:0;visibility:hidden;",
-        "transition:opacity .12s ease, transform .12s ease;",
-        "z-index:2147483647;"
-      );
-
-      const show = () => {
-        const onRight = box.offsetLeft + 28 > window.innerWidth / 2;
-        tip.style.left = onRight ? "auto" : "calc(100% + 10px)";
-        tip.style.right = onRight ? "calc(100% + 10px)" : "auto";
-        tip.style.visibility = "visible";
-        tip.style.opacity = "1";
-        tip.style.transform = "translateY(-50%) translateX(2px)";
-        b.style.background = "rgba(30,30,34,.80)";
-      };
-
-      const hide = () => {
-        tip.style.opacity = "0";
-        tip.style.visibility = "hidden";
-        tip.style.transform = "translateY(-50%)";
-        b.style.background = "rgba(20,20,22,.70)";
-      };
-
-      b.appendChild(tip);
-
-      b.addEventListener("mouseenter", show);
-      b.addEventListener("mouseleave", hide);
-      b.addEventListener("focus", show);
-      b.addEventListener("blur", hide);
-
-      return b;
-    };
-
-    const TRANSLATE_SVG =
-      "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'>" +
-      "<circle cx='12' cy='12' r='9' stroke='currentColor' stroke-width='2'/>" +
-      "<path d='M3 12h18' stroke='currentColor' stroke-width='2' stroke-linecap='round'/>" +
-      "<path d='M12 3c2.4 2.6 3.6 5.6 3.6 9S14.4 18.4 12 21c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3z' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>" +
-      "<path d='M7 7h10M7 17h10' stroke='currentColor' stroke-width='1.8' stroke-linecap='round'/>" +
-      "</svg>";
-
-    const bTranslations = mkIconBtn(t("Open A-Translator") + BUTTON_SHORTCUT_HINT, TRANSLATE_SVG);
-
-    // Drag the button anywhere (position remembered); a short click still opens the editor.
-    let drag = null;
-    let justDragged = false;
-    bTranslations.style.touchAction = "none";
-    bTranslations.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
-      drag = { sx: e.clientX, sy: e.clientY, bx: box.offsetLeft, by: box.offsetTop, moved: false };
-      try { bTranslations.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-    bTranslations.addEventListener("pointermove", (e) => {
-      if (!drag) return;
-      const dx = e.clientX - drag.sx;
-      const dy = e.clientY - drag.sy;
-      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-      drag.moved = true;
-      const p = clampButtonPos({ x: drag.bx + dx, y: drag.by + dy });
-      box.style.left = p.x + "px";
-      box.style.top = p.y + "px";
-      bTranslations.style.cursor = "grabbing";
-    });
-    const endDrag = () => {
-      if (!drag) return;
-      if (drag.moved) {
-        justDragged = true;
-        setTimeout(() => (justDragged = false), 60);
-        saveButtonPos({ x: box.offsetLeft, y: box.offsetTop });
-      }
-      drag = null;
-      bTranslations.style.cursor = "pointer";
-    };
-    bTranslations.addEventListener("pointerup", endDrag);
-    bTranslations.addEventListener("pointercancel", endDrag);
-    bTranslations.addEventListener("click", () => {
-      if (justDragged) return;
-      openEditor();
-    });
-    window.addEventListener("resize", () => {
-      const p = clampButtonPos({ x: box.offsetLeft, y: box.offsetTop });
-      box.style.left = p.x + "px";
-      box.style.top = p.y + "px";
-    });
-    // Keyboard shortcut (works even if the button is hidden behind something): Alt+Shift+T.
+  function installShortcuts() {
+    // Keyboard shortcut (works even without the "apps" menu): Alt+Shift+T.
     window.addEventListener(
       "keydown",
       (e) => {
         if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === "KeyT") {
           e.preventDefault();
           e.stopPropagation();
-          openEditor();
+          // Window already open: the shortcut does nothing, so that nothing typed is lost.
+          if (!document.getElementById("alchemy-translate-editor")) openEditor();
         }
       },
       true
@@ -4397,9 +4268,6 @@ btnSave.addEventListener("click", () => {
       },
       true
     );
-
-    box.append(bTranslations);
-    document.documentElement.appendChild(box);
   }
 
   window.AlchemyTranslate = {
@@ -4409,8 +4277,47 @@ btnSave.addEventListener("click", () => {
     inspect: inspectPageText,
     findPotentialTranslations,
     apply: applyTranslations,
-    context: (el) => core.contextOf(el),
-    resetButtonPosition
+    context: (el) => core.contextOf(el)
   };
-  mountButtons();
+  // Shown once, under the Alchemy logo, to people who used A-Translator before: the round button is gone. Always in English.
+  const KEY_WELCOME = "__alchemy_translate_welcome__";
+  function showWelcomeOnce() {
+    const done = () => { try { localStorage.setItem(KEY_WELCOME, "moved"); } catch (_) {} };
+    try { if (localStorage.getItem(KEY_WELCOME) === "moved") return; } catch (_) { return; }
+    if (!Object.keys(loadDictionaryPacks()).length) { done(); return; } // new user: nothing has moved
+    const timer = setInterval(() => {
+      const logo = document.querySelector('button[aria-haspopup="menu"]:has(svg[viewBox="0 0 54 32"])');
+      // Never over a game being played, nor over our own window
+      if (!logo || /\/play\b/.test(location.pathname) || document.getElementById("alchemy-translate-editor")) return;
+      const at = logo.getBoundingClientRect();
+      // Nor over the logo menu when it is already open
+      if (document.elementFromPoint(at.left + 20, at.bottom + 40)?.closest('[data-id="context-menu-container"], [data-id="context-menu"]')) return;
+      clearInterval(timer);
+
+      const make = (tag, css, text) => { const n = document.createElement(tag); n.style.cssText = css; if (text) n.textContent = text; return n; };
+
+      const note = make("div", "position:fixed;z-index:2147483000;display:block;box-sizing:border-box;width:340px;max-width:calc(100vw - 24px);padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#1f2126;color:#fff;font:500 13px/1.45 Nominee,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5)");
+      note.id = "alchemy-translate-welcome";
+      note.setAttribute("data-atx-ui", "1");
+      note.setAttribute("role", "status");
+      note.style.top = at.bottom + 12 + "px";
+      note.style.left = Math.max(12, Math.min(at.left, innerWidth - 352)) + "px";
+      const close = () => { note.remove(); logo.removeEventListener("click", close); done(); };
+      const okButton = make("button", "display:block;margin:12px 0 0;border:0;height:32px;padding:0 16px;border-radius:99px;background:#fff;color:#8a6c3c;font:700 12px/1 Nominee,system-ui,sans-serif;cursor:pointer", "Got it");
+      okButton.addEventListener("click", close);
+      logo.addEventListener("click", close);
+      note.append(make("div", "display:block;font-weight:700;color:#c4b998", "A-Translator has moved!"),
+        make("div", "display:block;margin-top:4px", "Open the Alchemy menu, then A-Toolbox."), okButton);
+      document.body.append(note);
+    }, 1000);
+  }
+
+  installShortcuts();
+  showWelcomeOnce();
+  // Position of the floating button of the versions before 2.7
+  try { localStorage.removeItem("__alchemy_translate_btn_pos__"); localStorage.removeItem(KEY_AUTO_SYSTEM); } catch (_) {}
+  myApps.update("a-translator", { open: openEditor, badge: hasDictionaryUpdate });
+  watchGameSystem();
+  setTimeout(checkDictionaryUpdates, 5000);
+  setInterval(checkDictionaryUpdates, 15 * 60 * 1000);
 })();

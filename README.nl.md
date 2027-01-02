@@ -1,204 +1,69 @@
 <div align="center">
-  <img src="assets/a-translator-icon-256.png" alt="Logo van A-Translator" width="128">
 
-  # A-Translator
+  <img src="assets/icon.png" width="128" alt="">
 
-  Onofficieel lokalisatiehulpmiddel van de community voor [Alchemy VTT](https://alchemyrpg.com)
+  # A-Toolbox
 
-  ![Versie](https://img.shields.io/badge/versie-2.4.1-blue)
-  ![Alchemy](https://img.shields.io/badge/getest%20met%20Alchemy-1.50.0-green)
-  ![Talen](https://img.shields.io/badge/talen-FR%20%7C%20ES%20%7C%20NL%20%7C%20PL%20%7C%20PT--BR-lightgrey)
+  Onofficiële tools voor [Alchemy VTT](https://alchemyrpg.com), in je browser of in de desktop-app
+
   ![Licentie: MIT](https://img.shields.io/badge/licentie-MIT-blue)
 
   🇬🇧 [English](README.md) · 🇫🇷 [Français](README.fr.md) · 🇪🇸 [Español](README.es.md) · **🇳🇱 Nederlands** · 🇵🇱 [Polski](README.pl.md) · 🇧🇷 [Português (Brasil)](README.pt-br.md)
 </div>
 
 > [!NOTE]
-> A-Translator is een onofficieel community-project. Het is niet verbonden aan Arboreal, LLC. Alles gebeurt lokaal in je browser: de woordenboeken staan op je eigen computer en **er worden nergens gegevens naartoe gestuurd**.
+> A-Toolbox is een onofficieel project, gemaakt door een fan. Het is niet verbonden aan Arboreal, LLC.
 
-## Inhoud
+## De tools
 
-- [Wat is A-Translator](#wat-is-a-translator)
-- [Wat A-Translator niet is](#wat-a-translator-niet-is)
-- [Installatie](#installatie)
-- [Alchemy-desktopapp (macOS en Windows)](#alchemy-desktopapp-macos-en-windows)
-- [Gebruik](#gebruik)
-- [Beschikbare woordenboeken](#beschikbare-woordenboeken)
-- [Woordenboektypen en indeling](#woordenboektypen-en-indeling)
-- [Updates](#updates)
-- [Bijdragen](#bijdragen)
-- [Resetten](#resetten)
-- [Disclaimer en licentie](#disclaimer-en-licentie)
+| Tool | Wat die doet | In je browser |
+|---|---|---|
+| [<img src="docs/a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Translator](docs/a-translator/README.nl.md) | Vertaling van de interface | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
+| [<img src="docs/a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Organizer](docs/a-organizer/README.nl.md) | Ordening van je verzameling | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
+| [<img src="docs/a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Smith](docs/a-smith/README.nl.md) | Systeemcreatie | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
 
-## Wat is A-Translator
-
-A-Translator is een [Tampermonkey](https://www.tampermonkey.net/)-userscript dat de interface van *Alchemy VTT* en de terminologie van spelsystemen vertaalt, met woordenboeken die door de community worden onderhouden. Spelers en spelleiders kiezen elk hun eigen taal, zonder te wachten op een officiële vertaling.
-
-![Interface van A-Translator](assets/a-translator-ui-v2.3.png)
-
-Meerdere woordenboeken kunnen naast elkaar bestaan en worden in lagen toegepast:
-
-| Laag | Doel |
-|---|---|
-| **Taal** | Vertaling van de Alchemy-interface (core-woordenboek) |
-| **Spelsystemen** | Terminologie van een spelsysteem (bijvoorbeeld D&D 5E) |
-| **Eigen pakketten** | Optionele uitbreidingen van de community |
-| **Eigen aanpassingen** | Je eigen correcties, altijd als eerste toegepast |
-
-De interface van A-Translator zelf volgt de taal van het actieve core-woordenboek. Standaard is die Engels.
-
-## Wat A-Translator niet is
-
-- Het is geen officiële functie van Alchemy.
-- Het is niet verbonden aan Arboreal, LLC.
-- Het wijzigt de servers van Alchemy niet.
-- Het wijzigt of ontgrendelt geen spelinhoud.
-- Het heeft geen toegang tot je accountgegevens.
-- Het stuurt nergens gegevens naartoe.
+Klik op de naam van een tool om te zien wat die kan.
 
 ## Installatie
 
-### 1. Installeer Tampermonkey
+### Je gebruikt de desktop-app van Alchemy (macOS of Windows)
 
-Download het op [tampermonkey.net](https://www.tampermonkey.net/).
+De launcher **A-Toolbox** opent Alchemy voor je, met de tools erin.
 
-### 2. Stel Tampermonkey in
+1. Installeer [Node.js](https://nodejs.org) 22 of nieuwer (de "LTS"-versie).
+2. Download A-Toolbox voor je computer van de [nieuwste release](https://github.com/BriocheMasquee/a-toolbox/releases/latest) en pak het uit.
+3. **Op een Mac** zet je A-Toolbox in je map Programma's en open je het. macOS blokkeert het de eerste keer, omdat het niet door Apple is gecertificeerd: open **Systeeminstellingen > Privacy en beveiliging**, scrol omlaag en klik op **Open toch**.<br>**In Windows** open je **Install**. Verschijnt er een waarschuwing, kies dan **Meer informatie** en daarna **Toch uitvoeren**.
+4. Open Alchemy voortaan met A-Toolbox. Met het gewone pictogram opent Alchemy zonder de tools.
 
-Aanbevolen instellingen:
+### Je speelt in je browser
 
-- Schakel de ontwikkelaarsmodus in
-- Schakel gebruikersscripts in
-- Sta toegang tot bestands-URL's toe
-- Sta scripts toe in privévensters/incognitovensters
+1. Installeer [Tampermonkey](https://www.tampermonkey.net/).
+2. Sta Tampermonkey in Chrome of Edge toe om scripts uit te voeren: klik met de rechtermuisknop op het pictogram, kies **Extensie beheren** en zet **Gebruikersscripts toestaan** aan.
+3. Klik in de tabel hierboven op **Installeren** naast elke tool die je wilt en bevestig op de pagina die opent.
+4. Open of vernieuw [Alchemy](https://app.alchemyrpg.com) in je browser (vernieuwen: **Cmd + R** op Mac, **Ctrl + R** in Windows).
 
-### 3. Installeer A-Translator
+## Je tools vinden in Alchemy
 
-1. Open het [scriptbestand](https://raw.githubusercontent.com/BriocheMasquee/a-translator/main/userscript/a-translator.user.js) en kopieer de volledige inhoud.
-2. Klik op de Tampermonkey-extensie en kies **Add new script…** (Nieuw script toevoegen).
-3. Vervang de standaardinhoud door het gekopieerde script en sla op (File ▸ Save, of <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>⌘</kbd>+<kbd>S</kbd>).
+Klik op het logo van Alchemy en daarna op **A-Toolbox**. De lijst toont je tools. Klik op een tool om het venster te openen, of op de schakelaar om die uit te zetten.
 
-Toekomstige scriptupdates worden automatisch door Tampermonkey afgehandeld.
-
-## Alchemy-desktopapp (macOS en Windows)
-
-Tampermonkey werkt niet in de desktopapp van Alchemy. **Alchemy Launcher** lost dat op: hij start de Alchemy-app met A-Translator erin geïnjecteerd.
-
-### macOS
-
-1. Installeer [Node.js](https://nodejs.org) 22 of nieuwer.
-2. Download `Alchemy-Launcher-macOS.zip` van de [laatste release](https://github.com/BriocheMasquee/a-translator/releases/latest), pak het uit en verplaats **Alchemy Launcher** naar je map Programma's.
-3. De eerste keer kan macOS weigeren de app te openen omdat Apple hem niet heeft genotariseerd: klik met de rechtermuisknop op de app, kies **Open** en bevestig. (Alternatief: `xattr -dr com.apple.quarantine "/Applications/Alchemy Launcher.app"` in Terminal.)
-4. Start Alchemy voortaan via de launcher. Als Alchemy al open is, vraagt de launcher eerst of hij het mag sluiten en opnieuw starten.
-
-### Windows (bèta)
-
-1. Installeer [Node.js](https://nodejs.org) 22 of nieuwer.
-2. Download `Alchemy-Launcher-Windows.zip` van de [laatste release](https://github.com/BriocheMasquee/a-translator/releases/latest). Klik er vóór het uitpakken met de rechtermuisknop op, kies **Eigenschappen** en vink **Blokkering opheffen** aan als dat vakje er staat.
-3. Pak de hele zip uit in een map die je bewaart, klik met de rechtermuisknop op `installer-windows.ps1` en kies **Uitvoeren met PowerShell**. De snelkoppeling **Alchemy (traduit)** wordt op het bureaublad en in het menu Start gemaakt.
-4. Open Alchemy altijd met deze snelkoppeling. Met het gewone pictogram opent Alchemy zonder vertaling.
-
-Deze versie is nieuw en op weinig computers getest: meld problemen bij de [issues](https://github.com/BriocheMasquee/a-translator/issues).
-
-Goed om te weten:
-
-- Terwijl Alchemy draait, staat er een debugpoort open, alleen op je eigen computer (127.0.0.1, willekeurige poort). Van buitenaf is niets bereikbaar.
-- Bij elke start zoekt de launcher in deze repository naar een nieuwere versie van het script en gebruikt die als hij er een vindt; offline gebruikt hij het ingebouwde exemplaar.
-- Als Alchemy zichzelf bijwerkt en zonder vertaling opnieuw start, biedt de launcher aan het opnieuw te starten mét vertaling.
-- Voorlopig zijn de berichten van de launcher in het Frans. Het logbestand staat in `~/Library/Logs/Alchemy Launcher.log` (macOS) of `%APPDATA%\Alchemy Launcher\launcher.log` (Windows).
-- Broncode en buildscripts: [`launcher/macos/`](launcher/macos/) en [`launcher/windows/`](launcher/windows/).
-
-## Gebruik
-
-Open [app.alchemyrpg.com](https://app.alchemyrpg.com). Naast de menuknop van Alchemy verschijnt een knop in de vorm van een wereldbol: klik erop om A-Translator te openen. Zie je hem niet, vernieuw dan de pagina.
-
-![Locatie van A-Translator](assets/a-translator-location.png)
-
-- Je kunt de knop overal naartoe slepen; de positie wordt onthouden.
-- <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>T</kbd> (Option+Shift+T op macOS, Alt+Shift+T op Windows en Linux) opent de editor, ook als de knop onbereikbaar is.
-
-In het venster van A-Translator kun je:
-
-- Woordenboeken importeren van GitHub of uit lokale bestanden
-- Modules in- of uitschakelen
-- Actieve modules exporteren
-- Je persoonlijke aanpassingen bewerken
-- Geïnstalleerde woordenboeken bijwerken
-
-**Contextkiezer.** <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>C</kbd> (Alt+Shift+C op Windows en Linux) en klik daarna op een willekeurige tekst op de pagina: de context ervan (tekst, pagina, bovenliggende elementen) wordt naar het klembord gekopieerd. Dat hebben vertalers nodig om een vermelding te schrijven die afhangt van de pagina waarop een woord staat.
-
-## Beschikbare woordenboeken
-
-| Woordenboek | Type | Versie |
-|---|---|---|
-| Frans — Core UI | core | 4.5 |
-| Spaans — Core UI | core | 4.5 |
-| Nederlands — Core UI | core | 4.5 |
-| Pools — Core UI | core | 4.5 |
-| Braziliaans Portugees — Core UI | core | 4.5 |
-| Frans — D&D 5E | system | 2.0 |
-
-Het Franse woordenboek is de referentie. De Spaanse, Nederlandse, Poolse en Braziliaans-Portugese woordenboeken zijn er automatisch uit afgeleid en **wachten op een controle door moedertaalsprekers**: correcties zijn van harte welkom (zie [Bijdragen](#bijdragen)).
-
-De lijst met officiële woordenboeken staat in [`dictionaries/manifest.json`](dictionaries/manifest.json).
-
-## Woordenboektypen en indeling
-
-| Type | Doel |
-|---|---|
-| core | Vertaling van de Alchemy-interface |
-| system | Terminologie van het spelsysteem |
-| custom | Optionele uitbreidingen van de community |
-| user | Persoonlijke aanpassingen |
-
-Meerdere systeemwoordenboeken kunnen tegelijk actief zijn. Gebruikersaanpassingen hebben altijd voorrang.
-
-Een woordenboek is een JSON-bestand. De sleutels zijn de Engelse teksten zoals Alchemy ze toont:
-
-```json
-{
-  "meta": {
-    "id": "fr-core",
-    "name": "French - Core UI",
-    "lang": "fr",
-    "type": "core",
-    "dictVersion": "4.5"
-  },
-  "entries": {
-    "game": "Partie",
-    "character": "Personnage"
-  }
-}
-```
-
-Vermeldingen kunnen ook `{variabelen}` bevatten (`"{n} dice rolled"`), meervoudsvarianten (`"{n} comments|one"`, `|few`, `|many`, `|other`) en varianten die van de context afhangen. Zie de [wijzigingslog](CHANGELOG.md) (in het Engels) voor de details van elke functie. Datums en 12-uursklokken in het Engels worden getoond in de taal van het actieve core-woordenboek.
+<img src="assets/menu-nl.png" width="603" alt="Het A-Toolbox-menu in Alchemy">
 
 ## Updates
 
-A-Translator kan de officiële woordenboeken op GitHub vinden, importeren, nieuwe versies opsporen en elke module afzonderlijk bijwerken. Een woordenboek wordt alleen bijgewerkt als zijn `dictVersion` hoger wordt.
+Je hoeft niets te doen. De launcher werkt zichzelf en zijn tools bij, en Tampermonkey werkt de tools in je browser bij.
 
-Compatibiliteit: versie 2.4.1 is getest met Alchemy 1.50.0. Updates van Alchemy kunnen sommige teksten wijzigen; de woordenboeken worden daarop aangepast.
+## Een probleem, een idee?
 
-Installaties van versie 1 worden automatisch gemigreerd, zonder handmatige conversie.
+[Vul het korte formulier in](https://github.com/BriocheMasquee/a-toolbox/issues/new/choose) (in het Engels): het vraagt om welke tool het gaat en waar je die gebruikt. Je hebt een gratis GitHub-account nodig.
 
-## Bijdragen
+## Goed om te weten
 
-Bijdragen zijn welkom:
+- De bestanden van Alchemy worden nooit gewijzigd. Open Alchemy zonder de tools en alles is zoals altijd.
+- De tools draaien binnen je Alchemy-sessie. Al hun code is hier te lezen.
+- De instellingen van de launcher, het logboek en de werking worden [hier uitgelegd](docs/launcher.md) (in het Engels).
 
-- Controles en correcties van de Spaanse, Nederlandse, Poolse en Braziliaans-Portugese woordenboeken
-- Nieuwe core-vertalingen: kopieer [`models/XX-core.json`](models/XX-core.json), dat alle te vertalen sleutels bevat, en vul de waarden in (laat de sleutels ongewijzigd, spaties inbegrepen)
-- Woordenboeken voor spelsystemen (zie [`models/XX-dd5.json`](models/XX-dd5.json))
-- Documentatie
+## Licentie
 
-Verhoog bij elke wijziging van een woordenboek de `dictVersion` (in het bestand **en** in `manifest.json`), anders krijgen gebruikers de update niet. Een validatieworkflow ([`tools/valider-dictionnaires.mjs`](tools/valider-dictionnaires.mjs)) controleert de woordenboeken, de modellen en het script bij elke push en pull request.
+*Alchemy* is © Arboreal, LLC. Alle rechten voorbehouden.
 
-Repository: https://github.com/BriocheMasquee/a-translator
-
-## Resetten
-
-**Delete all modules** (Alle modules verwijderen) verwijdert de geïnstalleerde woordenboeken, de gebruikersaanpassingen en de vertaalinstellingen. Het userscript zelf blijft geïnstalleerd.
-
-## Disclaimer en licentie
-
-*Alchemy* is © Arboreal, LLC. A-Translator is een onofficieel community-project en is niet verbonden aan Arboreal, LLC.
-
-Uitgebracht onder de [MIT-licentie](LICENSE).
+A-Toolbox is uitgebracht onder de [MIT-licentie](LICENSE). Gemaakt door [Brioche Masquée](https://briochemasquee.github.io).

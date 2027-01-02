@@ -1,204 +1,69 @@
 <div align="center">
-  <img src="assets/a-translator-icon-256.png" alt="Logo A-Translator" width="128">
 
-  # A-Translator
+  <img src="assets/icon.png" width="128" alt="">
 
-  Nieoficjalne narzędzie do lokalizacji tworzone przez społeczność dla [Alchemy VTT](https://alchemyrpg.com)
+  # A-Toolbox
 
-  ![Wersja](https://img.shields.io/badge/wersja-2.4.1-blue)
-  ![Alchemy](https://img.shields.io/badge/testowano%20z%20Alchemy-1.50.0-green)
-  ![Języki](https://img.shields.io/badge/j%C4%99zyki-FR%20%7C%20ES%20%7C%20NL%20%7C%20PL%20%7C%20PT--BR-lightgrey)
+  Nieoficjalne narzędzia do [Alchemy VTT](https://alchemyrpg.com), w przeglądarce lub w aplikacji na komputer
+
   ![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-blue)
 
   🇬🇧 [English](README.md) · 🇫🇷 [Français](README.fr.md) · 🇪🇸 [Español](README.es.md) · 🇳🇱 [Nederlands](README.nl.md) · **🇵🇱 Polski** · 🇧🇷 [Português (Brasil)](README.pt-br.md)
 </div>
 
 > [!NOTE]
-> A-Translator to nieoficjalny projekt społeczności. Nie jest powiązany z Arboreal, LLC. Wszystko dzieje się lokalnie w Twojej przeglądarce: słowniki są przechowywane na Twoim komputerze, a **żadne dane nie są nigdzie wysyłane**.
+> A-Toolbox to nieoficjalny projekt stworzony przez fana. Nie jest powiązany z Arboreal, LLC.
 
-## Spis treści
+## Narzędzia
 
-- [Czym jest A-Translator](#czym-jest-a-translator)
-- [Czym A-Translator nie jest](#czym-a-translator-nie-jest)
-- [Instalacja](#instalacja)
-- [Aplikacja desktopowa Alchemy (macOS i Windows)](#aplikacja-desktopowa-alchemy-macos-i-windows)
-- [Użycie](#użycie)
-- [Dostępne słowniki](#dostępne-słowniki)
-- [Typy i format słowników](#typy-i-format-słowników)
-- [Aktualizacje](#aktualizacje)
-- [Współtworzenie](#współtworzenie)
-- [Resetowanie](#resetowanie)
-- [Zastrzeżenie i licencja](#zastrzeżenie-i-licencja)
+| Narzędzie | Co robi | W przeglądarce |
+|---|---|---|
+| [<img src="docs/a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Translator](docs/a-translator/README.pl.md) | Tłumaczenie interfejsu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
+| [<img src="docs/a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Organizer](docs/a-organizer/README.pl.md) | Porządkowanie biblioteki | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
+| [<img src="docs/a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Smith](docs/a-smith/README.pl.md) | Tworzenie systemu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
 
-## Czym jest A-Translator
-
-A-Translator to userscript dla [Tampermonkey](https://www.tampermonkey.net/), który tłumaczy interfejs *Alchemy VTT* oraz terminologię systemów gier, korzystając ze słowników prowadzonych przez społeczność. Gracze i Mistrzowie Gry (MG) mogą wybrać własny język, nie czekając na oficjalne tłumaczenie.
-
-![Interfejs A-Translator](assets/a-translator-ui-v2.3.png)
-
-Kilka słowników może działać jednocześnie i są one stosowane warstwami:
-
-| Warstwa | Przeznaczenie |
-|---|---|
-| **Język** | Tłumaczenie interfejsu Alchemy (słownik core) |
-| **Systemy gier** | Terminologia systemu gry (na przykład D&D 5E) |
-| **Pakiety własne** | Opcjonalne rozszerzenia społeczności |
-| **Zmiany użytkownika** | Twoje własne poprawki, zawsze stosowane jako pierwsze |
-
-Interfejs samego A-Translator podąża za językiem aktywnego słownika core. Domyślnie jest po angielsku.
-
-## Czym A-Translator nie jest
-
-- Nie jest oficjalną funkcją Alchemy.
-- Nie jest powiązany z Arboreal, LLC.
-- Nie modyfikuje serwerów Alchemy.
-- Nie modyfikuje ani nie odblokowuje treści gry.
-- Nie ma dostępu do danych Twojego konta.
-- Nie wysyła danych nigdzie.
+Kliknij nazwę narzędzia, aby zobaczyć, co potrafi.
 
 ## Instalacja
 
-### 1. Zainstaluj Tampermonkey
+### Używasz aplikacji Alchemy na komputer (macOS lub Windows)
 
-Pobierz go ze strony [tampermonkey.net](https://www.tampermonkey.net/).
+Program startowy **A-Toolbox** otwiera Alchemy razem z narzędziami.
 
-### 2. Skonfiguruj Tampermonkey
+1. Zainstaluj [Node.js](https://nodejs.org) 22 lub nowszy (wersja „LTS”).
+2. Pobierz A-Toolbox dla swojego komputera z [najnowszego wydania](https://github.com/BriocheMasquee/a-toolbox/releases/latest) i rozpakuj go.
+3. **Na Macu** przenieś A-Toolbox do folderu Aplikacje i otwórz go. Za pierwszym razem macOS go zablokuje, ponieważ nie jest certyfikowany przez Apple: otwórz **Ustawienia systemowe > Prywatność i ochrona**, przewiń w dół i kliknij **Otwórz mimo to**.<br>**W systemie Windows** otwórz **Install**. Jeśli pojawi się ostrzeżenie, wybierz **Więcej informacji**, a potem **Uruchom mimo to**.
+4. Od tej pory otwieraj Alchemy przez A-Toolbox. Zwykła ikona otwiera Alchemy bez narzędzi.
 
-Zalecane ustawienia:
+### Grasz w przeglądarce
 
-- Włącz tryb programisty
-- Włącz skrypty użytkownika
-- Zezwól na dostęp do adresów URL plików
-- Zezwól na skrypty w oknach prywatnych/incognito
+1. Zainstaluj [Tampermonkey](https://www.tampermonkey.net/).
+2. W Chrome lub Edge zezwól Tampermonkey na uruchamianie skryptów: kliknij jego ikonę prawym przyciskiem myszy, wybierz **Zarządzaj rozszerzeniem** i włącz **Zezwalaj na skrypty użytkownika**.
+3. W tabeli powyżej kliknij **Zainstaluj** obok każdego narzędzia, które chcesz mieć, i potwierdź na stronie, która się otworzy.
+4. Otwórz lub odśwież [Alchemy](https://app.alchemyrpg.com) w przeglądarce (odświeżanie: **Cmd + R** na Macu, **Ctrl + R** w systemie Windows).
 
-### 3. Zainstaluj A-Translator
+## Gdzie są narzędzia w Alchemy
 
-1. Otwórz [plik skryptu](https://raw.githubusercontent.com/BriocheMasquee/a-translator/main/userscript/a-translator.user.js) i skopiuj całą jego zawartość.
-2. Kliknij rozszerzenie Tampermonkey, a następnie **Add new script…** (Dodaj nowy skrypt).
-3. Zastąp domyślną zawartość skopiowanym skryptem i zapisz (File ▸ Save lub <kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>⌘</kbd>+<kbd>S</kbd>).
+Kliknij logo Alchemy, a potem **A-Toolbox**. Lista pokazuje Twoje narzędzia. Kliknij narzędzie, aby otworzyć jego okno, albo przełącznik, aby je wyłączyć.
 
-Kolejne aktualizacje skryptu są obsługiwane automatycznie przez Tampermonkey.
-
-## Aplikacja desktopowa Alchemy (macOS i Windows)
-
-Tampermonkey nie działa w aplikacji desktopowej Alchemy. **Alchemy Launcher** rozwiązuje ten problem: uruchamia aplikację Alchemy z wstrzykniętym A-Translator.
-
-### macOS
-
-1. Zainstaluj [Node.js](https://nodejs.org) w wersji 22 lub nowszej.
-2. Pobierz `Alchemy-Launcher-macOS.zip` z [najnowszego wydania](https://github.com/BriocheMasquee/a-translator/releases/latest), rozpakuj go i przenieś **Alchemy Launcher** do folderu Programy.
-3. Za pierwszym razem macOS może odmówić otwarcia aplikacji, ponieważ nie jest notaryzowana przez Apple: kliknij ją prawym przyciskiem myszy, wybierz **Otwórz** i potwierdź. (Alternatywa: `xattr -dr com.apple.quarantine "/Applications/Alchemy Launcher.app"` w Terminalu.)
-4. Od tej pory uruchamiaj Alchemy przez launcher. Jeśli Alchemy jest już otwarte, launcher zapyta, zanim je zamknie i uruchomi ponownie.
-
-### Windows (beta)
-
-1. Zainstaluj [Node.js](https://nodejs.org) w wersji 22 lub nowszej.
-2. Pobierz `Alchemy-Launcher-Windows.zip` z [najnowszego wydania](https://github.com/BriocheMasquee/a-translator/releases/latest). Przed rozpakowaniem kliknij plik prawym przyciskiem myszy, wybierz **Właściwości** i zaznacz **Odblokuj**, jeśli to pole jest widoczne.
-3. Rozpakuj cały plik zip do folderu, który zachowasz, a następnie kliknij prawym przyciskiem myszy `installer-windows.ps1` i wybierz **Uruchom z programem PowerShell**. Skrót **Alchemy (traduit)** pojawi się na pulpicie i w menu Start.
-4. Zawsze otwieraj Alchemy tym skrótem. Zwykła ikona otwiera Alchemy bez tłumaczenia.
-
-Ta wersja jest nowa i była testowana na niewielu komputerach: problemy zgłaszaj w [issues](https://github.com/BriocheMasquee/a-translator/issues).
-
-Warto wiedzieć:
-
-- Gdy Alchemy działa, port debugowania jest otwarty tylko na Twoim komputerze (127.0.0.1, losowy port). Nic nie jest dostępne z zewnątrz.
-- Przy każdym uruchomieniu launcher szuka w tym repozytorium nowszej wersji skryptu i używa jej, jeśli istnieje; offline używa wbudowanej kopii.
-- Jeśli Alchemy zaktualizuje się i uruchomi ponownie bez tłumaczenia, launcher zaproponuje uruchomienie go ponownie z tłumaczeniem.
-- Na razie komunikaty launchera są po francusku. Jego dziennik znajduje się w `~/Library/Logs/Alchemy Launcher.log` (macOS) lub `%APPDATA%\Alchemy Launcher\launcher.log` (Windows).
-- Kod źródłowy i skrypty budujące: [`launcher/macos/`](launcher/macos/) i [`launcher/windows/`](launcher/windows/).
-
-## Użycie
-
-Otwórz [app.alchemyrpg.com](https://app.alchemyrpg.com). Obok przycisku menu Alchemy pojawi się przycisk w kształcie globu: kliknij go, aby otworzyć A-Translator. Jeśli go nie widzisz, odśwież stronę.
-
-![Położenie A-Translator](assets/a-translator-location.png)
-
-- Przycisk można przeciągnąć w dowolne miejsce; jego położenie jest zapamiętywane.
-- <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>T</kbd> (Option+Shift+T na macOS, Alt+Shift+T w systemach Windows i Linux) otwiera edytor, nawet gdy przycisk jest poza zasięgiem.
-
-W oknie A-Translator możesz:
-
-- Importować słowniki z GitHuba lub z plików lokalnych
-- Włączać i wyłączać moduły
-- Eksportować aktywne moduły
-- Edytować swoje osobiste zmiany
-- Aktualizować zainstalowane słowniki
-
-**Wybieranie kontekstu.** <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>C</kbd> (Alt+Shift+C w systemach Windows i Linux), a następnie kliknij dowolny tekst na stronie: jego kontekst (tekst, strona, elementy nadrzędne) zostanie skopiowany do schowka. To właśnie tego potrzebują tłumacze, aby napisać wpis zależny od strony, na której pojawia się dane słowo.
-
-## Dostępne słowniki
-
-| Słownik | Typ | Wersja |
-|---|---|---|
-| Francuski — Core UI | core | 4.5 |
-| Hiszpański — Core UI | core | 4.5 |
-| Niderlandzki — Core UI | core | 4.5 |
-| Polski — Core UI | core | 4.5 |
-| Portugalski (Brazylia) — Core UI | core | 4.5 |
-| Francuski — D&D 5E | system | 2.0 |
-
-Słownik francuski jest wzorcowy. Słowniki hiszpański, niderlandzki, polski i portugalski (Brazylia) zostały przygotowane automatycznie na jego podstawie i **czekają na sprawdzenie przez native speakerów**: poprawki są bardzo mile widziane (zobacz [Współtworzenie](#współtworzenie)).
-
-Lista oficjalnych słowników jest opisana w [`dictionaries/manifest.json`](dictionaries/manifest.json).
-
-## Typy i format słowników
-
-| Typ | Przeznaczenie |
-|---|---|
-| core | Tłumaczenie interfejsu Alchemy |
-| system | Terminologia systemu gry |
-| custom | Opcjonalne rozszerzenia społeczności |
-| user | Zmiany osobiste |
-
-Kilka słowników systemowych może być aktywnych jednocześnie. Zmiany użytkownika zawsze mają pierwszeństwo.
-
-Słownik to plik JSON. Kluczami są angielskie teksty w takiej postaci, w jakiej wyświetla je Alchemy:
-
-```json
-{
-  "meta": {
-    "id": "fr-core",
-    "name": "French - Core UI",
-    "lang": "fr",
-    "type": "core",
-    "dictVersion": "4.5"
-  },
-  "entries": {
-    "game": "Partie",
-    "character": "Personnage"
-  }
-}
-```
-
-Wpisy mogą też zawierać `{zmienne}` (`"{n} dice rolled"`), warianty liczby mnogiej (`"{n} comments|one"`, `|few`, `|many`, `|other`) oraz warianty zależne od kontekstu. Szczegóły każdej funkcji znajdziesz w [dzienniku zmian](CHANGELOG.md) (po angielsku). Daty i godziny w formacie 12-godzinnym zapisane po angielsku są wyświetlane w języku aktywnego słownika core.
+<img src="assets/menu-pl.png" width="603" alt="Menu A-Toolbox w Alchemy">
 
 ## Aktualizacje
 
-A-Translator potrafi znajdować oficjalne słowniki na GitHubie, importować je, wykrywać nowe wersje i aktualizować każdy moduł osobno. Słownik jest aktualizowany tylko wtedy, gdy jego `dictVersion` wzrośnie.
+Nie musisz nic robić. Program startowy aktualizuje siebie i swoje narzędzia, a Tampermonkey aktualizuje narzędzia w przeglądarce.
 
-Zgodność: wersja 2.4.1 została przetestowana z Alchemy 1.50.0. Aktualizacje Alchemy mogą zmienić niektóre teksty; słowniki są wtedy odpowiednio aktualizowane.
+## Problem lub pomysł?
 
-Instalacje wersji 1 są migrowane automatycznie, bez ręcznej konwersji.
+[Wypełnij krótki formularz](https://github.com/BriocheMasquee/a-toolbox/issues/new/choose) (po angielsku): pyta, o które narzędzie chodzi i gdzie go używasz. Potrzebne jest bezpłatne konto GitHub.
 
-## Współtworzenie
+## Warto wiedzieć
 
-Wkład jest mile widziany:
+- Pliki Alchemy nigdy nie są zmieniane. Otwórz Alchemy bez narzędzi, a wszystko będzie jak zwykle.
+- Narzędzia działają w Twojej sesji Alchemy. Cały ich kod można przeczytać tutaj.
+- Ustawienia programu startowego, jego dziennik i sposób działania są [opisane tutaj](docs/launcher.md) (po angielsku).
 
-- Sprawdzanie i poprawianie słowników hiszpańskiego, niderlandzkiego, polskiego i portugalskiego (Brazylia)
-- Nowe tłumaczenia core: skopiuj [`models/XX-core.json`](models/XX-core.json), który zawiera wszystkie klucze do przetłumaczenia, i uzupełnij wartości (nie zmieniaj kluczy, łącznie ze spacjami)
-- Słowniki systemów gier (zobacz [`models/XX-dd5.json`](models/XX-dd5.json))
-- Dokumentacja
+## Licencja
 
-Gdy słownik się zmienia, zwiększ jego `dictVersion` (w pliku **i** w `manifest.json`); w przeciwnym razie użytkownicy nie dostaną aktualizacji. Przepływ walidacji ([`tools/valider-dictionnaires.mjs`](tools/valider-dictionnaires.mjs)) sprawdza słowniki, szablony i skrypt przy każdym pushu i pull requeście.
+*Alchemy* jest © Arboreal, LLC. Wszelkie prawa zastrzeżone.
 
-Repozytorium: https://github.com/BriocheMasquee/a-translator
-
-## Resetowanie
-
-**Delete all modules** (Usuń wszystkie moduły) usuwa zainstalowane słowniki, zmiany użytkownika i ustawienia tłumaczenia. Sam userscript pozostaje zainstalowany.
-
-## Zastrzeżenie i licencja
-
-*Alchemy* jest © Arboreal, LLC. A-Translator to nieoficjalny projekt społeczności i nie jest powiązany z Arboreal, LLC.
-
-Udostępniany na [licencji MIT](LICENSE).
+A-Toolbox jest udostępniany na [licencji MIT](LICENSE). Autor: [Brioche Masquée](https://briochemasquee.github.io).

@@ -1,0 +1,23 @@
+{
+  "version": "3.0.0",
+  "shell": 1,
+  "files": {
+    "VERSION": "2985be8b28d3ade858e8d8fb4bc22f565b1bf6020dff982dce141f7721b9999c",
+    "apps.json": "c1216de6064ecc8322a914d3e88eff741a804712164b9b4c540808bfcbada49f",
+    "core/cdp-pipe.mjs": "bda674f342a366ebef9d7a3d66acf503690faf8e9acedd785ba57cbbd69eba61",
+    "core/cdp.mjs": "59c894fb9c73ed949b83fab73e12d5dd0e3a497c9c76faa5d9aaf97e51391953",
+    "core/inject.mjs": "9e804828c83d6eaba187ff8a744cc7a2bd7b45275a9d34e82f5d854926584671",
+    "core/messages.mjs": "16841cd3f7e40fa1064d851696535a993f63121edb34bb87fc0ada0a49774b4d",
+    "core/notice.mjs": "29df2fd7c812dc90869121751ec8ff8a4aec8c02f1dbe423b6f1f4c4a5d47317",
+    "core/paths.mjs": "06d0441739e9563b455dcbde8632917d21f5c88d2bb6e71153378b1f813e71dc",
+    "core/payload.mjs": "1aa39e99e8e0d06ffa1fdf2d90a6a962e2d79ea37e405aa886f61b48c42db6d8",
+    "core/personal-scripts.mjs": "2a585f9d185df71b1e849ca6f447cfb2391556c2bdd5e0164b6114f9ce8e7988",
+    "core/self-update.mjs": "4fac57241abb2697f2c267ce44b97bd0071168eada8511978c53a07f6a79af27",
+    "core/update.mjs": "d1da7fac5cdd154998ce99eea304e71dcfcfb1b1959c6b5b36f43325c615d405",
+    "core/workshop.mjs": "85e6d78291d9fd2611235bca27fd4091652ec67c36ee14706e0f9a1cef70258c",
+    "macos/run.sh": "6d44d7fb870d7d44c66af29e62a89d5648cc4c3a64e1548a09cb7e4b36151e37",
+    "windows/flow.mjs": "ff1c0a1dfb474c9805b288fbcf5177f514f660f6ffa381aabbbea9a1e8c7b974",
+    "windows/run.mjs": "3b43af7b20aff9828a51da7433fab22818ee173c4e0964864019611f3fa9382d",
+    "windows/system.mjs": "544f821f3f9f8ccd6560091134c6ff15ea86546d21d5e5c13e52afd7f8c867ad"
+  }
+}

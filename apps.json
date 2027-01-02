@@ -1,0 +1,17 @@
+[
+  {
+    "id": "a-translator",
+    "name": "A-Translator",
+    "updateURL": "https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js"
+  },
+  {
+    "id": "a-organizer",
+    "name": "A-Organizer",
+    "updateURL": "https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js"
+  },
+  {
+    "id": "a-smith",
+    "name": "A-Smith",
+    "updateURL": "https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js"
+  }
+]

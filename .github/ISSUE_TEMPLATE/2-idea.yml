@@ -1,0 +1,26 @@
+name: An idea
+description: Something you would like a tool to do
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or in French.
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool?
+      options:
+        - A-Translator
+        - A-Organizer
+        - A-Smith
+        - The A-Toolbox launcher or menu
+        - A new tool
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is your idea?
+      description: Say what you would like to do, and when it would help you. You can drop images here.
+    validations:
+      required: true
