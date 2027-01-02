@@ -18,9 +18,9 @@
 
 | Narzędzie | Co robi | W przeglądarce |
 |---|---|---|
-| [<img src="docs/a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Translator](docs/a-translator/README.pl.md) | Tłumaczenie interfejsu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
-| [<img src="docs/a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Organizer](docs/a-organizer/README.pl.md) | Porządkowanie biblioteki | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
-| [<img src="docs/a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">&nbsp; A-Smith](docs/a-smith/README.pl.md) | Tworzenie systemu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
+| [<img src="docs/a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-translator/README.pl.md)&nbsp; [A-Translator](docs/a-translator/README.pl.md) | Tłumaczenie interfejsu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
+| [<img src="docs/a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-organizer/README.pl.md)&nbsp; [A-Organizer](docs/a-organizer/README.pl.md) | Porządkowanie biblioteki | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
+| [<img src="docs/a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-smith/README.pl.md)&nbsp; [A-Smith](docs/a-smith/README.pl.md) | Tworzenie systemu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
 
 Kliknij nazwę narzędzia, aby zobaczyć, co potrafi.
 
