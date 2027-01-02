@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="assets/icon.png" width="128" alt="">
+  <img src="../assets/icon.png" width="128" alt="">
 
   # A-Toolbox
 
@@ -8,7 +8,7 @@
 
   ![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-blue)
 
-  🇬🇧 [English](README.md) · 🇫🇷 [Français](README.fr.md) · 🇪🇸 [Español](README.es.md) · 🇳🇱 [Nederlands](README.nl.md) · **🇵🇱 Polski** · 🇧🇷 [Português (Brasil)](README.pt-br.md)
+  🇬🇧 [English](../README.md) · 🇫🇷 [Français](README.fr.md) · 🇪🇸 [Español](README.es.md) · 🇳🇱 [Nederlands](README.nl.md) · **🇵🇱 Polski** · 🇧🇷 [Português (Brasil)](README.pt-br.md)
 </div>
 
 > [!NOTE]
@@ -18,9 +18,9 @@
 
 | Narzędzie | Co robi | W przeglądarce |
 |---|---|---|
-| [<img src="docs/a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-translator/README.pl.md)&nbsp; [A-Translator](docs/a-translator/README.pl.md) | Tłumaczenie interfejsu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
-| [<img src="docs/a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-organizer/README.pl.md)&nbsp; [A-Organizer](docs/a-organizer/README.pl.md) | Porządkowanie biblioteki | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
-| [<img src="docs/a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-smith/README.pl.md)&nbsp; [A-Smith](docs/a-smith/README.pl.md) | Tworzenie systemu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
+| [<img src="a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">](a-translator/README.pl.md)&nbsp; [A-Translator](a-translator/README.pl.md) | Tłumaczenie interfejsu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
+| [<img src="a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">](a-organizer/README.pl.md)&nbsp; [A-Organizer](a-organizer/README.pl.md) | Porządkowanie biblioteki | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
+| [<img src="a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">](a-smith/README.pl.md)&nbsp; [A-Smith](a-smith/README.pl.md) | Tworzenie systemu | [Zainstaluj](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
 
 Kliknij nazwę narzędzia, aby zobaczyć, co potrafi.
 
@@ -46,7 +46,7 @@ Program startowy **A-Toolbox** otwiera Alchemy razem z narzędziami.
 
 Kliknij logo Alchemy, a potem **A-Toolbox**. Lista pokazuje Twoje narzędzia. Kliknij narzędzie, aby otworzyć jego okno, albo przełącznik, aby je wyłączyć.
 
-<img src="assets/menu-pl.png" width="603" alt="Menu A-Toolbox w Alchemy">
+<img src="../assets/menu-pl.png" width="603" alt="Menu A-Toolbox w Alchemy">
 
 ## Aktualizacje
 
@@ -60,10 +60,10 @@ Nie musisz nic robić. Program startowy aktualizuje siebie i swoje narzędzia, a
 
 - Pliki Alchemy nigdy nie są zmieniane. Otwórz Alchemy bez narzędzi, a wszystko będzie jak zwykle.
 - Narzędzia działają w Twojej sesji Alchemy. Cały ich kod można przeczytać tutaj.
-- Ustawienia programu startowego, jego dziennik i sposób działania są [opisane tutaj](docs/launcher.md) (po angielsku).
+- Ustawienia programu startowego, jego dziennik i sposób działania są [opisane tutaj](launcher.md) (po angielsku).
 
 ## Licencja
 
 *Alchemy* jest © Arboreal, LLC. Wszelkie prawa zastrzeżone.
 
-A-Toolbox jest udostępniany na [licencji MIT](LICENSE). Autor: [Brioche Masquée](https://github.com/BriocheMasquee).
+A-Toolbox jest udostępniany na [licencji MIT](../LICENSE). Autor: [Brioche Masquée](https://github.com/BriocheMasquee).

@@ -14,13 +14,13 @@
 
 Quand vous créez votre propre système dans Alchemy, les formules de dés sont souvent le plus difficile, et une formule fausse donne de mauvais résultats sans aucun message. A-Smith les écrit pour vous à partir de recettes toutes prêtes, et explique ou corrige les vôtres.
 
-C'est l'un des outils d'[A-Toolbox](../../README.fr.md).
+C'est l'un des outils d'[A-Toolbox](../README.fr.md).
 
 <div align="center"><img src="assets/recipes-fr.png" width="520" alt="Les recettes d'A-Smith"></div>
 
 ## Installation
 
-Suivez les [instructions d'A-Toolbox](../../README.fr.md#installation), pour l'application de bureau ou pour votre navigateur.
+Suivez les [instructions d'A-Toolbox](../README.fr.md#installation), pour l'application de bureau ou pour votre navigateur.
 
 ## Ouvrir A-Smith
 

@@ -1,6 +1,6 @@
 # Le lanceur A-Toolbox en détail
 
-[Retour à l'accueil](../README.fr.md) · 🇬🇧 [English](launcher.md)
+[Retour à l'accueil](README.fr.md) · 🇬🇧 [English](launcher.md)
 
 ## Mises à jour
 

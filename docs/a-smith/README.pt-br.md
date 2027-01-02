@@ -14,13 +14,13 @@
 
 Quando você cria o seu próprio sistema no Alchemy, as fórmulas de dados costumam ser a parte mais difícil, e uma fórmula errada dá resultados errados sem nenhuma mensagem. O A-Smith as escreve para você a partir de receitas prontas, e explica ou corrige as suas.
 
-É uma das ferramentas do [A-Toolbox](../../README.pt-br.md).
+É uma das ferramentas do [A-Toolbox](../README.pt-br.md).
 
 <div align="center"><img src="assets/recipes-pt-br.png" width="520" alt="As receitas do A-Smith"></div>
 
 ## Instalação
 
-Siga as [instruções do A-Toolbox](../../README.pt-br.md#instalação), para o aplicativo para computador ou para o seu navegador.
+Siga as [instruções do A-Toolbox](../README.pt-br.md#instalação), para o aplicativo para computador ou para o seu navegador.
 
 ## Abrir o A-Smith
 

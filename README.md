@@ -8,7 +8,7 @@
 
   ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
-  **🇬🇧 English** · 🇫🇷 [Français](README.fr.md) · 🇪🇸 [Español](README.es.md) · 🇳🇱 [Nederlands](README.nl.md) · 🇵🇱 [Polski](README.pl.md) · 🇧🇷 [Português (Brasil)](README.pt-br.md)
+  **🇬🇧 English** · 🇫🇷 [Français](docs/README.fr.md) · 🇪🇸 [Español](docs/README.es.md) · 🇳🇱 [Nederlands](docs/README.nl.md) · 🇵🇱 [Polski](docs/README.pl.md) · 🇧🇷 [Português (Brasil)](docs/README.pt-br.md)
 </div>
 
 > [!NOTE]

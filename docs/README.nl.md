@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="assets/icon.png" width="128" alt="">
+  <img src="../assets/icon.png" width="128" alt="">
 
   # A-Toolbox
 
@@ -8,7 +8,7 @@
 
   ![Licentie: MIT](https://img.shields.io/badge/licentie-MIT-blue)
 
-  🇬🇧 [English](README.md) · 🇫🇷 [Français](README.fr.md) · 🇪🇸 [Español](README.es.md) · **🇳🇱 Nederlands** · 🇵🇱 [Polski](README.pl.md) · 🇧🇷 [Português (Brasil)](README.pt-br.md)
+  🇬🇧 [English](../README.md) · 🇫🇷 [Français](README.fr.md) · 🇪🇸 [Español](README.es.md) · **🇳🇱 Nederlands** · 🇵🇱 [Polski](README.pl.md) · 🇧🇷 [Português (Brasil)](README.pt-br.md)
 </div>
 
 > [!NOTE]
@@ -18,9 +18,9 @@
 
 | Tool | Wat die doet | In je browser |
 |---|---|---|
-| [<img src="docs/a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-translator/README.nl.md)&nbsp; [A-Translator](docs/a-translator/README.nl.md) | Vertaling van de interface | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
-| [<img src="docs/a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-organizer/README.nl.md)&nbsp; [A-Organizer](docs/a-organizer/README.nl.md) | Ordening van je verzameling | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
-| [<img src="docs/a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">](docs/a-smith/README.nl.md)&nbsp; [A-Smith](docs/a-smith/README.nl.md) | Systeemcreatie | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
+| [<img src="a-translator/assets/icon.svg" width="28" align="absmiddle" alt="">](a-translator/README.nl.md)&nbsp; [A-Translator](a-translator/README.nl.md) | Vertaling van de interface | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-translator.user.js) |
+| [<img src="a-organizer/assets/icon.svg" width="28" align="absmiddle" alt="">](a-organizer/README.nl.md)&nbsp; [A-Organizer](a-organizer/README.nl.md) | Ordening van je verzameling | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-organizer.user.js) |
+| [<img src="a-smith/assets/icon.svg" width="28" align="absmiddle" alt="">](a-smith/README.nl.md)&nbsp; [A-Smith](a-smith/README.nl.md) | Systeemcreatie | [Installeren](https://raw.githubusercontent.com/BriocheMasquee/a-toolbox/main/userscript/a-smith.user.js) |
 
 Klik op de naam van een tool om te zien wat die kan.
 
@@ -46,7 +46,7 @@ De launcher **A-Toolbox** opent Alchemy voor je, met de tools erin.
 
 Klik op het logo van Alchemy en daarna op **A-Toolbox**. De lijst toont je tools. Klik op een tool om het venster te openen, of op de schakelaar om die uit te zetten.
 
-<img src="assets/menu-nl.png" width="603" alt="Het A-Toolbox-menu in Alchemy">
+<img src="../assets/menu-nl.png" width="603" alt="Het A-Toolbox-menu in Alchemy">
 
 ## Updates
 
@@ -60,10 +60,10 @@ Je hoeft niets te doen. De launcher werkt zichzelf en zijn tools bij, en Tamperm
 
 - De bestanden van Alchemy worden nooit gewijzigd. Open Alchemy zonder de tools en alles is zoals altijd.
 - De tools draaien binnen je Alchemy-sessie. Al hun code is hier te lezen.
-- De instellingen van de launcher, het logboek en de werking worden [hier uitgelegd](docs/launcher.md) (in het Engels).
+- De instellingen van de launcher, het logboek en de werking worden [hier uitgelegd](launcher.md) (in het Engels).
 
 ## Licentie
 
 *Alchemy* is © Arboreal, LLC. Alle rechten voorbehouden.
 
-A-Toolbox is uitgebracht onder de [MIT-licentie](LICENSE). Gemaakt door [Brioche Masquée](https://github.com/BriocheMasquee).
+A-Toolbox is uitgebracht onder de [MIT-licentie](../LICENSE). Gemaakt door [Brioche Masquée](https://github.com/BriocheMasquee).

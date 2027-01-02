@@ -14,13 +14,13 @@
 
 Alchemy bestaat alleen in het Engels. A-Translator toont de menu's, knoppen en berichten in jouw taal. Boeken, scènes en andere inhoud van je spellen worden niet vertaald.
 
-Het is een van de tools van [A-Toolbox](../../README.nl.md).
+Het is een van de tools van [A-Toolbox](../README.nl.md).
 
 ![Het venster van A-Translator](assets/a-translator-window-nl.png)
 
 ## Installatie
 
-Volg de [instructies van A-Toolbox](../../README.nl.md#installatie), voor de desktop-app of voor je browser.
+Volg de [instructies van A-Toolbox](../README.nl.md#installatie), voor de desktop-app of voor je browser.
 
 ## Je taal kiezen
 

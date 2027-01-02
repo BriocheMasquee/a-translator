@@ -14,7 +14,7 @@
 
 Raakt je verzameling in Alchemy vol, dan helpt A-Organizer je de weg te vinden: verberg wat je niet meer gebruikt, sorteer, filter en zet de kaarten in je eigen volgorde. Alleen de weergave verandert: **er wordt niets gewijzigd of verwijderd in je Alchemy-account**.
 
-Het is een van de tools van [A-Toolbox](../../README.nl.md).
+Het is een van de tools van [A-Toolbox](../README.nl.md).
 
 ![De balk van A-Organizer en het oogmenu](assets/library-nl.png)
 
@@ -22,7 +22,7 @@ Het is een van de tools van [A-Toolbox](../../README.nl.md).
 
 ## Installatie
 
-Volg de [instructies van A-Toolbox](../../README.nl.md#installatie), voor de desktop-app of voor je browser.
+Volg de [instructies van A-Toolbox](../README.nl.md#installatie), voor de desktop-app of voor je browser.
 
 ## Sorteren en filteren
 

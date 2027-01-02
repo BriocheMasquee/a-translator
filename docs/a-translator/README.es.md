@@ -14,13 +14,13 @@
 
 Alchemy solo existe en inglés. A-Translator muestra sus menús, botones y mensajes en tu idioma. No traduce los libros, las escenas ni los demás contenidos de tus partidas.
 
-Es una de las herramientas de [A-Toolbox](../../README.es.md).
+Es una de las herramientas de [A-Toolbox](../README.es.md).
 
 ![La ventana de A-Translator](assets/a-translator-window-es.png)
 
 ## Instalación
 
-Sigue las [instrucciones de A-Toolbox](../../README.es.md#instalación), para la aplicación de escritorio o para tu navegador.
+Sigue las [instrucciones de A-Toolbox](../README.es.md#instalación), para la aplicación de escritorio o para tu navegador.
 
 ## Elegir tu idioma
 

@@ -14,13 +14,13 @@
 
 Gdy tworzysz w Alchemy własny system, formuły rzutów bywają najtrudniejsze, a błędna formuła daje złe wyniki bez żadnego komunikatu. A-Smith napisze je za Ciebie na podstawie gotowych przepisów, a Twoje wyjaśni lub poprawi.
 
-To jedno z narzędzi [A-Toolbox](../../README.pl.md).
+To jedno z narzędzi [A-Toolbox](../README.pl.md).
 
 <div align="center"><img src="assets/recipes-pl.png" width="520" alt="Przepisy w A-Smith"></div>
 
 ## Instalacja
 
-Postępuj zgodnie z [instrukcją A-Toolbox](../../README.pl.md#instalacja), dla aplikacji na komputer lub dla przeglądarki.
+Postępuj zgodnie z [instrukcją A-Toolbox](../README.pl.md#instalacja), dla aplikacji na komputer lub dla przeglądarki.
 
 ## Otwieranie A-Smith
 

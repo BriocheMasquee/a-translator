@@ -14,7 +14,7 @@
 
 Quando a sua biblioteca do Alchemy fica cheia, o A-Organizer ajuda você a se encontrar: oculte o que não usa mais, ordene, filtre e coloque os cartões na sua própria ordem. Ele só muda a exibição: **nada é modificado nem excluído na sua conta do Alchemy**.
 
-É uma das ferramentas do [A-Toolbox](../../README.pt-br.md).
+É uma das ferramentas do [A-Toolbox](../README.pt-br.md).
 
 ![A barra do A-Organizer e o menu do olho](assets/library-pt-br.png)
 
@@ -22,7 +22,7 @@ Quando a sua biblioteca do Alchemy fica cheia, o A-Organizer ajuda você a se en
 
 ## Instalação
 
-Siga as [instruções do A-Toolbox](../../README.pt-br.md#instalação), para o aplicativo para computador ou para o seu navegador.
+Siga as [instruções do A-Toolbox](../README.pt-br.md#instalação), para o aplicativo para computador ou para o seu navegador.
 
 ## Ordenar e filtrar
 

@@ -14,13 +14,13 @@
 
 Als je in Alchemy je eigen systeem bouwt, zijn de dobbelsteenformules vaak het lastigste deel, en een foute formule geeft verkeerde resultaten zonder enige melding. A-Smith schrijft ze voor je op basis van kant-en-klare recepten, en legt die van jou uit of verbetert ze.
 
-Het is een van de tools van [A-Toolbox](../../README.nl.md).
+Het is een van de tools van [A-Toolbox](../README.nl.md).
 
 <div align="center"><img src="assets/recipes-nl.png" width="520" alt="De recepten van A-Smith"></div>
 
 ## Installatie
 
-Volg de [instructies van A-Toolbox](../../README.nl.md#installatie), voor de desktop-app of voor je browser.
+Volg de [instructies van A-Toolbox](../README.nl.md#installatie), voor de desktop-app of voor je browser.
 
 ## A-Smith openen
 
